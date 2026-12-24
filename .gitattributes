@@ -1,0 +1,6 @@
+data/sample/wave_33871/*.csv -text
+data/sample/daily_order_observations.csv text eol=lf
+data/sample/pilot.csv text eol=lf
+apps/web/public/demo/pilot.csv text eol=lf
+*.glb binary
+*.json.gz binary

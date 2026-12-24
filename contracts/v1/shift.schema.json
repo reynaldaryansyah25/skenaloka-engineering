@@ -1,0 +1,1785 @@
+{
+  "$defs": {
+    "Activity": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "enum": [
+            "TRIP_ASSIGNED",
+            "TRIP_DELIVERED",
+            "WAIT_STARTED",
+            "WAIT_ENDED",
+            "UNLOADING",
+            "BREAK_STARTED",
+            "BREAK_ENDED",
+            "LIFT_STARTED"
+          ],
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/ActivityData"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "Activity",
+      "type": "object"
+    },
+    "ActivityData": {
+      "properties": {
+        "wave_number": {
+          "title": "Wave Number",
+          "type": "string"
+        },
+        "staging_node_id": {
+          "default": "CC-08",
+          "title": "Staging Node Id",
+          "type": "string"
+        },
+        "resource": {
+          "default": "",
+          "title": "Resource",
+          "type": "string"
+        },
+        "quantity": {
+          "default": 0,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "duration_s": {
+          "default": 0,
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "wave_number"
+      ],
+      "title": "ActivityData",
+      "type": "object"
+    },
+    "Allocation": {
+      "properties": {
+        "wave": {
+          "title": "Wave",
+          "type": "string"
+        },
+        "original": {
+          "title": "Original",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Location"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "units": {
+          "title": "Units",
+          "type": "integer"
+        },
+        "reason": {
+          "enum": [
+            "stock",
+            "access"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "wave",
+        "original",
+        "location",
+        "reference",
+        "size",
+        "units",
+        "reason"
+      ],
+      "title": "Allocation",
+      "type": "object"
+    },
+    "BaselineKPIs": {
+      "properties": {
+        "ordered_units": {
+          "title": "Ordered Units",
+          "type": "integer"
+        },
+        "picked_units": {
+          "title": "Picked Units",
+          "type": "integer"
+        },
+        "delivered_units": {
+          "title": "Delivered Units",
+          "type": "integer"
+        },
+        "backlog_units": {
+          "title": "Backlog Units",
+          "type": "integer"
+        },
+        "visited_picking_locations": {
+          "title": "Visited Picking Locations",
+          "type": "integer"
+        },
+        "peak_cart_load_units": {
+          "title": "Peak Cart Load Units",
+          "type": "integer"
+        },
+        "distance_source_units": {
+          "title": "Distance Source Units",
+          "type": "number"
+        },
+        "walking_time_s": {
+          "title": "Walking Time S",
+          "type": "number"
+        },
+        "picking_time_s": {
+          "title": "Picking Time S",
+          "type": "number"
+        },
+        "makespan_s": {
+          "title": "Makespan S",
+          "type": "number"
+        },
+        "throughput_units_per_hour": {
+          "title": "Throughput Units Per Hour",
+          "type": "number"
+        },
+        "picker_utilization_fraction": {
+          "title": "Picker Utilization Fraction",
+          "type": "number"
+        },
+        "returned_to_staging": {
+          "title": "Returned To Staging",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ordered_units",
+        "picked_units",
+        "delivered_units",
+        "backlog_units",
+        "visited_picking_locations",
+        "peak_cart_load_units",
+        "distance_source_units",
+        "walking_time_s",
+        "picking_time_s",
+        "makespan_s",
+        "throughput_units_per_hour",
+        "picker_utilization_fraction",
+        "returned_to_staging"
+      ],
+      "title": "BaselineKPIs",
+      "type": "object"
+    },
+    "Capacity": {
+      "properties": {
+        "servers": {
+          "title": "Servers",
+          "type": "integer"
+        },
+        "busy_s": {
+          "default": 0,
+          "title": "Busy S",
+          "type": "number"
+        },
+        "wait_s": {
+          "default": 0,
+          "title": "Wait S",
+          "type": "number"
+        },
+        "unavailable_s": {
+          "default": 0,
+          "title": "Unavailable S",
+          "type": "number"
+        },
+        "utilization": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Utilization",
+          "type": "number"
+        }
+      },
+      "required": [
+        "servers"
+      ],
+      "title": "Capacity",
+      "type": "object"
+    },
+    "Fulfillment": {
+      "properties": {
+        "source": {
+          "enum": [
+            "catalog",
+            "pilot"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "orders": {
+          "items": {
+            "$ref": "#/$defs/Order"
+          },
+          "title": "Orders",
+          "type": "array"
+        },
+        "picks": {
+          "items": {
+            "$ref": "#/$defs/PickLine"
+          },
+          "title": "Picks",
+          "type": "array"
+        },
+        "stages": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Stage"
+          },
+          "title": "Stages",
+          "type": "array"
+        },
+        "shipped": {
+          "default": 0,
+          "title": "Shipped",
+          "type": "integer"
+        },
+        "waiting": {
+          "default": 0,
+          "title": "Waiting",
+          "type": "integer"
+        },
+        "pick_finish_s": {
+          "title": "Pick Finish S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "orders",
+        "picks",
+        "pick_finish_s"
+      ],
+      "title": "Fulfillment",
+      "type": "object"
+    },
+    "Layout": {
+      "properties": {
+        "zone": {
+          "title": "Zone",
+          "type": "string"
+        },
+        "staging_node_id": {
+          "title": "Staging Node Id",
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/LayoutNode"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/LayoutEdge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "locations": {
+          "items": {
+            "$ref": "#/$defs/LayoutLocation"
+          },
+          "title": "Locations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "zone",
+        "staging_node_id",
+        "nodes",
+        "edges",
+        "locations"
+      ],
+      "title": "Layout",
+      "type": "object"
+    },
+    "LayoutEdge": {
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "LayoutEdge",
+      "type": "object"
+    },
+    "LayoutLocation": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "access_node_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Access Node Id"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "level",
+        "access_node_id"
+      ],
+      "title": "LayoutLocation",
+      "type": "object"
+    },
+    "LayoutNode": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "level"
+      ],
+      "title": "LayoutNode",
+      "type": "object"
+    },
+    "Movement": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "enum": [
+            "MOVE_STARTED",
+            "MOVE_COMPLETED"
+          ],
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/MovementPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "Movement",
+      "type": "object"
+    },
+    "MovementPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "phase": {
+          "enum": [
+            "to_pick",
+            "return_to_staging"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "from_node_id": {
+          "title": "From Node Id",
+          "type": "string"
+        },
+        "to_node_id": {
+          "title": "To Node Id",
+          "type": "string"
+        },
+        "path_node_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Path Node Ids",
+          "type": "array"
+        },
+        "distance_source_units": {
+          "minimum": 0,
+          "title": "Distance Source Units",
+          "type": "number"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "phase",
+        "from_node_id",
+        "to_node_id",
+        "path_node_ids",
+        "distance_source_units",
+        "duration_s"
+      ],
+      "title": "MovementPayload",
+      "type": "object"
+    },
+    "Operations": {
+      "properties": {
+        "fill_rate": {
+          "title": "Fill Rate",
+          "type": "number"
+        },
+        "orders": {
+          "title": "Orders",
+          "type": "integer"
+        },
+        "complete": {
+          "title": "Complete",
+          "type": "integer"
+        },
+        "shipped_orders": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipped Orders"
+        },
+        "shipped_at_cutoff": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipped At Cutoff"
+        },
+        "fulfillment": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Fulfillment"
+        },
+        "shipping_per_hour": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Shipping Per Hour"
+        },
+        "productivity": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Productivity",
+          "type": "object"
+        },
+        "capacity": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Capacity"
+          },
+          "title": "Capacity",
+          "type": "object"
+        },
+        "constraint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Constraint"
+        },
+        "queue_s": {
+          "title": "Queue S",
+          "type": "number"
+        },
+        "traffic_peak": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Traffic Peak"
+        }
+      },
+      "required": [
+        "fill_rate",
+        "orders",
+        "complete",
+        "shipped_orders",
+        "shipped_at_cutoff",
+        "fulfillment",
+        "shipping_per_hour",
+        "productivity",
+        "capacity",
+        "constraint",
+        "queue_s",
+        "traffic_peak"
+      ],
+      "title": "Operations",
+      "type": "object"
+    },
+    "Order": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "required": {
+          "title": "Required",
+          "type": "integer"
+        },
+        "planned": {
+          "title": "Planned",
+          "type": "integer"
+        },
+        "waves": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Waves",
+          "type": "object"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        },
+        "delivered": {
+          "default": 0,
+          "title": "Delivered",
+          "type": "integer"
+        },
+        "consolidated": {
+          "default": 0,
+          "title": "Consolidated",
+          "type": "integer"
+        },
+        "shipped": {
+          "default": 0,
+          "title": "Shipped",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "required",
+        "planned",
+        "waves",
+        "verified"
+      ],
+      "title": "Order",
+      "type": "object"
+    },
+    "PickCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "PICK_COMPLETED",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/PickCompletedPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "PickCompleted",
+      "type": "object"
+    },
+    "PickCompletedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "location_id": {
+          "title": "Location Id",
+          "type": "string"
+        },
+        "access_node_id": {
+          "title": "Access Node Id",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "stock_remaining_units": {
+          "minimum": 0,
+          "title": "Stock Remaining Units",
+          "type": "integer"
+        },
+        "cart_load_units": {
+          "exclusiveMinimum": 0,
+          "title": "Cart Load Units",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location_id",
+        "access_node_id",
+        "reference",
+        "size",
+        "quantity",
+        "duration_s",
+        "stock_remaining_units",
+        "cart_load_units"
+      ],
+      "title": "PickCompletedPayload",
+      "type": "object"
+    },
+    "PickLine": {
+      "properties": {
+        "staging": {
+          "default": "CC-08",
+          "title": "Staging",
+          "type": "string"
+        },
+        "order": {
+          "title": "Order",
+          "type": "string"
+        },
+        "wave": {
+          "title": "Wave",
+          "type": "string"
+        },
+        "trip": {
+          "title": "Trip",
+          "type": "string"
+        },
+        "picker": {
+          "title": "Picker",
+          "type": "string"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "units": {
+          "exclusiveMinimum": 0,
+          "title": "Units",
+          "type": "integer"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "scan": {
+          "title": "Scan",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "handoff": {
+          "title": "Handoff",
+          "type": "number"
+        }
+      },
+      "required": [
+        "order",
+        "wave",
+        "trip",
+        "picker",
+        "location",
+        "reference",
+        "size",
+        "units",
+        "start",
+        "scan",
+        "end",
+        "handoff"
+      ],
+      "title": "PickLine",
+      "type": "object"
+    },
+    "PickPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "location_id": {
+          "title": "Location Id",
+          "type": "string"
+        },
+        "access_node_id": {
+          "title": "Access Node Id",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "location_id",
+        "access_node_id",
+        "reference",
+        "size",
+        "quantity",
+        "duration_s"
+      ],
+      "title": "PickPayload",
+      "type": "object"
+    },
+    "PickStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "PICK_STARTED",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/PickPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "PickStarted",
+      "type": "object"
+    },
+    "PilotLine": {
+      "additionalProperties": false,
+      "properties": {
+        "wave": {
+          "pattern": "^[a-zA-Z0-9_-]{1,30}$",
+          "title": "Wave",
+          "type": "string"
+        },
+        "location": {
+          "pattern": "^[A-R]-[0-9]{2}-[0-9]{2}$",
+          "title": "Location",
+          "type": "string"
+        },
+        "reference": {
+          "pattern": "^[A-Za-z0-9_.-]{1,40}$",
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "pattern": "^[0-9]{1,4}(\\.[0-9]{1,3})?$",
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "maximum": 500,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "on_hand": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "On Hand",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wave",
+        "location",
+        "reference",
+        "size",
+        "quantity",
+        "on_hand"
+      ],
+      "title": "PilotLine",
+      "type": "object"
+    },
+    "Report": {
+      "properties": {
+        "operations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Operations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "variant": {
+          "default": "",
+          "title": "Variant",
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "flow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fulfillment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "allocations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Allocation"
+          },
+          "title": "Allocations",
+          "type": "array"
+        },
+        "corridors": {
+          "additionalProperties": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "title": "Corridors",
+          "type": "object"
+        },
+        "waves": {
+          "items": {
+            "$ref": "#/$defs/WaveReport"
+          },
+          "title": "Waves",
+          "type": "array"
+        },
+        "resources": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResourceStats"
+          },
+          "title": "Resources",
+          "type": "object"
+        },
+        "workers": {
+          "additionalProperties": {
+            "$ref": "#/$defs/WorkerStats"
+          },
+          "title": "Workers",
+          "type": "object"
+        },
+        "heat": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Heat",
+          "type": "object"
+        },
+        "provisioned": {
+          "items": {
+            "$ref": "#/$defs/StockRecord"
+          },
+          "title": "Provisioned",
+          "type": "array"
+        },
+        "swaps": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Swaps",
+          "type": "object"
+        },
+        "blocked_units": {
+          "title": "Blocked Units",
+          "type": "integer"
+        },
+        "at_cutoff_backlog": {
+          "title": "At Cutoff Backlog",
+          "type": "integer"
+        },
+        "overtime_s": {
+          "title": "Overtime S",
+          "type": "number"
+        },
+        "wait_s": {
+          "title": "Wait S",
+          "type": "number"
+        },
+        "bottleneck": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Bottleneck"
+        },
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "corridors",
+        "waves",
+        "resources",
+        "workers",
+        "heat",
+        "provisioned",
+        "swaps",
+        "blocked_units",
+        "at_cutoff_backlog",
+        "overtime_s",
+        "wait_s",
+        "bottleneck",
+        "dataset"
+      ],
+      "title": "Report",
+      "type": "object"
+    },
+    "ResourceStats": {
+      "properties": {
+        "visits": {
+          "default": 0,
+          "title": "Visits",
+          "type": "integer"
+        },
+        "wait_s": {
+          "default": 0,
+          "title": "Wait S",
+          "type": "number"
+        },
+        "distance": {
+          "default": 0,
+          "title": "Distance",
+          "type": "number"
+        }
+      },
+      "title": "ResourceStats",
+      "type": "object"
+    },
+    "ShiftRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "waves": {
+          "items": {
+            "pattern": "^[a-zA-Z0-9_-]{1,30}$",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Waves",
+          "type": "array"
+        },
+        "picker_count": {
+          "default": 3,
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Picker Count",
+          "type": "integer"
+        },
+        "cart_capacity_units": {
+          "default": 24,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Cart Capacity Units",
+          "type": "integer"
+        },
+        "strategy": {
+          "default": "source_order",
+          "enum": [
+            "source_order",
+            "farthest_first",
+            "nearest",
+            "two_opt"
+          ],
+          "title": "Strategy",
+          "type": "string"
+        },
+        "dispatch": {
+          "default": "batch",
+          "enum": [
+            "batch",
+            "balanced"
+          ],
+          "title": "Dispatch",
+          "type": "string"
+        },
+        "stock_policy": {
+          "default": "strict",
+          "enum": [
+            "strict",
+            "provision",
+            "backlog",
+            "alternate"
+          ],
+          "title": "Stock Policy",
+          "type": "string"
+        },
+        "walking_speed_source_units_per_s": {
+          "default": 10,
+          "maximum": 1000,
+          "minimum": 0.1,
+          "title": "Walking Speed Source Units Per S",
+          "type": "number"
+        },
+        "pick_time_s_per_unit": {
+          "default": 2,
+          "maximum": 120,
+          "minimum": 0.1,
+          "title": "Pick Time S Per Unit",
+          "type": "number"
+        },
+        "release_interval_s": {
+          "default": 30,
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Release Interval S",
+          "type": "integer"
+        },
+        "shift_duration_s": {
+          "default": 28800,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Shift Duration S",
+          "type": "integer"
+        },
+        "aisle_capacity": {
+          "default": 2,
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Aisle Capacity",
+          "type": "integer"
+        },
+        "staging_capacity": {
+          "default": 1,
+          "maximum": 24,
+          "minimum": 1,
+          "title": "Staging Capacity",
+          "type": "integer"
+        },
+        "unload_s": {
+          "default": 8,
+          "maximum": 600,
+          "minimum": 0,
+          "title": "Unload S",
+          "type": "integer"
+        },
+        "lift_count": {
+          "default": 1,
+          "maximum": 12,
+          "minimum": 0,
+          "title": "Lift Count",
+          "type": "integer"
+        },
+        "lift_time_s": {
+          "default": 15,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Lift Time S",
+          "type": "integer"
+        },
+        "break_after_s": {
+          "default": 0,
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "Break After S",
+          "type": "integer"
+        },
+        "break_duration_s": {
+          "default": 900,
+          "maximum": 7200,
+          "minimum": 1,
+          "title": "Break Duration S",
+          "type": "integer"
+        },
+        "closed": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 27,
+          "title": "Closed",
+          "type": "array"
+        },
+        "outbound": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 27,
+          "title": "Outbound",
+          "type": "array"
+        },
+        "priority": {
+          "items": {
+            "pattern": "^[a-zA-Z0-9_-]{1,30}$",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Priority",
+          "type": "array"
+        },
+        "slotting": {
+          "default": false,
+          "title": "Slotting",
+          "type": "boolean"
+        },
+        "outbound_enabled": {
+          "default": false,
+          "title": "Outbound Enabled",
+          "type": "boolean"
+        },
+        "active_wave_limit": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Active Wave Limit",
+          "type": "integer"
+        },
+        "second_staging": {
+          "default": false,
+          "title": "Second Staging",
+          "type": "boolean"
+        },
+        "stagger_s": {
+          "default": 0,
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Stagger S",
+          "type": "integer"
+        },
+        "packing_stop_s": {
+          "default": 0,
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "Packing Stop S",
+          "type": "integer"
+        },
+        "packing_resume_after_s": {
+          "default": 0,
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "Packing Resume After S",
+          "type": "integer"
+        },
+        "transfer_mode": {
+          "default": "manual",
+          "enum": [
+            "manual",
+            "agv"
+          ],
+          "title": "Transfer Mode",
+          "type": "string"
+        },
+        "agv_s": {
+          "default": 14,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Agv S",
+          "type": "number"
+        },
+        "transfer_s": {
+          "default": 24,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Transfer S",
+          "type": "number"
+        },
+        "sort_s_per_unit": {
+          "default": 2,
+          "maximum": 120,
+          "minimum": 0.1,
+          "title": "Sort S Per Unit",
+          "type": "number"
+        },
+        "qc_s_per_unit": {
+          "default": 1.5,
+          "maximum": 120,
+          "minimum": 0.1,
+          "title": "Qc S Per Unit",
+          "type": "number"
+        },
+        "pack_s": {
+          "default": 18,
+          "maximum": 900,
+          "minimum": 1,
+          "title": "Pack S",
+          "type": "number"
+        },
+        "stage_s": {
+          "default": 10,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Stage S",
+          "type": "number"
+        },
+        "load_s": {
+          "default": 12,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Load S",
+          "type": "number"
+        },
+        "packers": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Packers",
+          "type": "integer"
+        },
+        "pilot": {
+          "items": {
+            "$ref": "#/$defs/PilotLine"
+          },
+          "maxItems": 500,
+          "title": "Pilot",
+          "type": "array"
+        }
+      },
+      "required": [
+        "waves"
+      ],
+      "title": "ShiftRequest",
+      "type": "object"
+    },
+    "ShiftSummary": {
+      "properties": {
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "wave_number": {
+          "title": "Wave Number",
+          "type": "string"
+        },
+        "scenario": {
+          "$ref": "#/$defs/ShiftRequest"
+        },
+        "kpis": {
+          "$ref": "#/$defs/BaselineKPIs"
+        },
+        "event_count": {
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "initial_stock": {
+          "items": {
+            "$ref": "#/$defs/StockRecord"
+          },
+          "title": "Initial Stock",
+          "type": "array"
+        },
+        "final_stock": {
+          "items": {
+            "$ref": "#/$defs/StockRecord"
+          },
+          "title": "Final Stock",
+          "type": "array"
+        },
+        "report": {
+          "$ref": "#/$defs/Report"
+        }
+      },
+      "required": [
+        "run_id",
+        "wave_number",
+        "scenario",
+        "kpis",
+        "event_count",
+        "initial_stock",
+        "final_stock",
+        "report"
+      ],
+      "title": "ShiftSummary",
+      "type": "object"
+    },
+    "Stage": {
+      "properties": {
+        "staging": {
+          "default": "CC-08",
+          "title": "Staging",
+          "type": "string"
+        },
+        "staging_y": {
+          "default": 631,
+          "title": "Staging Y",
+          "type": "number"
+        },
+        "stage": {
+          "enum": [
+            "fetch",
+            "unload",
+            "transfer",
+            "return_cart",
+            "sort",
+            "qc",
+            "pack",
+            "stage",
+            "load",
+            "shipped"
+          ],
+          "title": "Stage",
+          "type": "string"
+        },
+        "actor": {
+          "title": "Actor",
+          "type": "string"
+        },
+        "trip": {
+          "title": "Trip",
+          "type": "string"
+        },
+        "order": {
+          "title": "Order",
+          "type": "string"
+        },
+        "units": {
+          "title": "Units",
+          "type": "integer"
+        },
+        "start": {
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "title": "End",
+          "type": "number"
+        },
+        "wait": {
+          "default": 0,
+          "title": "Wait",
+          "type": "number"
+        }
+      },
+      "required": [
+        "stage",
+        "actor",
+        "trip",
+        "order",
+        "units",
+        "start",
+        "end"
+      ],
+      "title": "Stage",
+      "type": "object"
+    },
+    "StockRecord": {
+      "properties": {
+        "location_id": {
+          "title": "Location Id",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location_id",
+        "reference",
+        "size",
+        "quantity"
+      ],
+      "title": "StockRecord",
+      "type": "object"
+    },
+    "WaveReport": {
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "release_s": {
+          "title": "Release S",
+          "type": "number"
+        },
+        "scheduled_s": {
+          "default": 0,
+          "title": "Scheduled S",
+          "type": "number"
+        },
+        "units": {
+          "title": "Units",
+          "type": "integer"
+        },
+        "delivered": {
+          "default": 0,
+          "title": "Delivered",
+          "type": "integer"
+        },
+        "backlog": {
+          "default": 0,
+          "title": "Backlog",
+          "type": "integer"
+        },
+        "completed_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed S"
+        }
+      },
+      "required": [
+        "number",
+        "release_s",
+        "units"
+      ],
+      "title": "WaveReport",
+      "type": "object"
+    },
+    "WorkerStats": {
+      "properties": {
+        "home": {
+          "default": "CC-08",
+          "title": "Home",
+          "type": "string"
+        },
+        "available_s": {
+          "default": 0,
+          "title": "Available S",
+          "type": "number"
+        },
+        "trips": {
+          "default": 0,
+          "title": "Trips",
+          "type": "integer"
+        },
+        "units": {
+          "default": 0,
+          "title": "Units",
+          "type": "integer"
+        },
+        "busy_s": {
+          "default": 0,
+          "title": "Busy S",
+          "type": "number"
+        },
+        "wait_s": {
+          "default": 0,
+          "title": "Wait S",
+          "type": "number"
+        },
+        "utilization": {
+          "default": 0,
+          "title": "Utilization",
+          "type": "number"
+        }
+      },
+      "title": "WorkerStats",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "summary": {
+      "$ref": "#/$defs/ShiftSummary"
+    },
+    "layout": {
+      "$ref": "#/$defs/Layout"
+    },
+    "events": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "BREAK_ENDED": "#/$defs/Activity",
+            "BREAK_STARTED": "#/$defs/Activity",
+            "LIFT_STARTED": "#/$defs/Activity",
+            "MOVE_COMPLETED": "#/$defs/Movement",
+            "MOVE_STARTED": "#/$defs/Movement",
+            "PICK_COMPLETED": "#/$defs/PickCompleted",
+            "PICK_STARTED": "#/$defs/PickStarted",
+            "TRIP_ASSIGNED": "#/$defs/Activity",
+            "TRIP_DELIVERED": "#/$defs/Activity",
+            "UNLOADING": "#/$defs/Activity",
+            "WAIT_ENDED": "#/$defs/Activity",
+            "WAIT_STARTED": "#/$defs/Activity"
+          },
+          "propertyName": "event_type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/Activity"
+          },
+          {
+            "$ref": "#/$defs/Movement"
+          },
+          {
+            "$ref": "#/$defs/PickStarted"
+          },
+          {
+            "$ref": "#/$defs/PickCompleted"
+          }
+        ]
+      },
+      "title": "Events",
+      "type": "array"
+    }
+  },
+  "required": [
+    "summary",
+    "layout",
+    "events"
+  ],
+  "title": "ShiftReplay",
+  "type": "object"
+}

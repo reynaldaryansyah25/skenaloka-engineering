@@ -1,0 +1,52 @@
+{
+  "source": "10.17632/pf2w725pw3.1",
+  "counts": {
+    "Product.csv": 208,
+    "Storage_Location.csv": 2292,
+    "Support_Points_Navigation.csv": 44,
+    "Random_Storage.csv": 2292,
+    "Customer_Order.csv": 122370,
+    "Picking_Wave.csv": 215192
+  },
+  "statuses": {
+    "ready": 75,
+    "blocked": 4122,
+    "scenario": 5587
+  },
+  "waves": 9784,
+  "order_waves": 9784,
+  "missing_locations": {
+    "K-26-20": 12,
+    "RC-04": 361,
+    "RC-01": 22979,
+    "RC-05": 100,
+    "ZN-COR": 15,
+    "C-024": 1,
+    "K-25-20": 10,
+    "J-25-20": 4,
+    "C-014": 6,
+    "I-25-20": 4,
+    "EX-04": 1,
+    "E-25-20": 8,
+    "C-061": 4,
+    "C-102": 31,
+    "EX-01": 2,
+    "RC-03": 19,
+    "C-026": 27,
+    "G-25-10": 12,
+    "C-022": 5,
+    "C-023": 1,
+    "EX-11": 6,
+    "C-021": 1
+  },
+  "missing_rows": 23609,
+  "anomalies": {
+    "Ukuran kosong": 16,
+    "Jumlah nol": 33
+  },
+  "without_picks": 77,
+  "orders": 32634,
+  "split_orders": 4023,
+  "mixed_waves": 6031,
+  "invalid_orders": 15
+}

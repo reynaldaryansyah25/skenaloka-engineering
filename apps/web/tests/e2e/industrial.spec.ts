@@ -1,0 +1,55 @@
+import {test,expect} from '@playwright/test';
+
+test('public gallery, operations drill-down and quality inspection',async({page})=>{
+  const errors:string[]=[];
+  page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))errors.push(r.url())});
+  page.on('pageerror',e=>errors.push(e.message));
+  const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.goto('/#eksperimen');
+  await btn('Galeri demo 3D').click();
+  await expect(page.locator('.show-grid button')).toHaveCount(9);
+  await page.locator('.show-grid button').filter({hasText:'Transfer AGV'}).click();
+  await page.locator('.steps button').filter({hasText:'AGV-01'}).first().click();
+  await expect(page.getByTestId('order-status')).toContainText('AGV-01');
+  await page.getByRole('link',{name:'Ringkasan'}).click();
+  await expect(page.locator('.plant')).toContainText('5 / 6');
+  await page.getByText('Analisis kapasitas dan produktivitas',{exact:true}).click();
+  await expect(page.locator('.pool-row').first()).toContainText('Transfer');
+  await btn('Tinjau Transfer di gudang').click();
+  await expect(page.locator('.journey')).toContainText('Waktu antre tahap ini');
+  await page.getByRole('link',{name:'Ringkasan'}).click();
+  await btn('Lalu lintas 3D').click();
+  await expect(page.getByRole('button',{name:/Tutup peta/})).toBeVisible();
+  await page.getByRole('link',{name:'Data & wave'}).click();
+  await page.locator('.inspector summary').click();
+  await expect(page.locator('.quality-grid')).toContainText('RC-01');
+  await page.setViewportSize({width:375,height:812});
+  await page.getByRole('link',{name:'Eksperimen'}).click();
+  await btn('Galeri demo 3D').click();
+  expect(await page.locator('.page-scroll').evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThan(3);
+  await page.locator('.show-grid button').filter({hasText:'Konsolidasi lintas wave'}).click();
+  await expect(page.locator('.tour-launch')).toContainText('123931');
+  expect(errors).toEqual([]);
+});
+
+test('paired policies and bounded investigation in engineering',async({page})=>{
+  test.skip(process.env.SKENALOKA_TEST_ENGINEERING!=='1','Disposable database required');
+  const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.goto('/');
+  await btn('Simulasi shift').click();
+  await btn('Uji gangguan & dua staging').click();
+  await page.getByText('Kebijakan & gangguan',{exact:true}).click();
+  await page.getByLabel('Bandingkan kebijakan').selectOption('transfer');
+  await btn('Uji dua kebijakan').click();
+  await expect(page.locator('.trial')).toHaveCount(2,{timeout:15000});
+  await page.locator('.trial').filter({hasText:'Transfer manual'}).click();
+  await expect(page.getByRole('heading',{name:'Shift · 2 wave'})).toBeVisible();
+  await btn('Asisten AI').click();
+  await btn('Investigasi shift').click();
+  await expect(page.locator('.assistant-answer')).toContainText('Uji terpisah');
+  await btn('Uji rekomendasi').click();
+  await expect(page.locator('.assistant-answer')).toContainText('Urutan penilaian',{timeout:15000});
+  const replay=page.locator('.assistant-answer button').first();
+  await replay.click();
+  await expect(btn('Lacak pesanan')).toBeVisible();
+});

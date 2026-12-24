@@ -1,0 +1,36 @@
+services:
+  engineering:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    environment:
+      SKENALOKA_DB: /runs/engineering.sqlite3
+      SKENALOKA_CALENDAR_VERIFIED: ${SKENALOKA_CALENDAR_VERIFIED:-0}
+      SKENALOKA_LLM_MODEL: ${SKENALOKA_LLM_MODEL:-}
+      SKENALOKA_LLM_API_KEY: ${SKENALOKA_LLM_API_KEY:-}
+      SKENALOKA_LLM_BASE_URL: ${SKENALOKA_LLM_BASE_URL:-https://api.openai.com/v1}
+    volumes:
+      - engineering-runs:/runs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8810/api/v1/health', timeout=5)"]
+      interval: 30s
+      start_period: 8s
+      timeout: 8s
+      retries: 3
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+    depends_on:
+      engineering:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      start_period: 5s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "127.0.0.1:8080:80"
+volumes:
+  engineering-runs:

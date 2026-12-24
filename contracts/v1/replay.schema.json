@@ -1,0 +1,869 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BaselineKPIs": {
+      "properties": {
+        "ordered_units": {
+          "title": "Ordered Units",
+          "type": "integer"
+        },
+        "picked_units": {
+          "title": "Picked Units",
+          "type": "integer"
+        },
+        "delivered_units": {
+          "title": "Delivered Units",
+          "type": "integer"
+        },
+        "backlog_units": {
+          "title": "Backlog Units",
+          "type": "integer"
+        },
+        "visited_picking_locations": {
+          "title": "Visited Picking Locations",
+          "type": "integer"
+        },
+        "peak_cart_load_units": {
+          "title": "Peak Cart Load Units",
+          "type": "integer"
+        },
+        "distance_source_units": {
+          "title": "Distance Source Units",
+          "type": "number"
+        },
+        "walking_time_s": {
+          "title": "Walking Time S",
+          "type": "number"
+        },
+        "picking_time_s": {
+          "title": "Picking Time S",
+          "type": "number"
+        },
+        "makespan_s": {
+          "title": "Makespan S",
+          "type": "number"
+        },
+        "throughput_units_per_hour": {
+          "title": "Throughput Units Per Hour",
+          "type": "number"
+        },
+        "picker_utilization_fraction": {
+          "title": "Picker Utilization Fraction",
+          "type": "number"
+        },
+        "returned_to_staging": {
+          "title": "Returned To Staging",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ordered_units",
+        "picked_units",
+        "delivered_units",
+        "backlog_units",
+        "visited_picking_locations",
+        "peak_cart_load_units",
+        "distance_source_units",
+        "walking_time_s",
+        "picking_time_s",
+        "makespan_s",
+        "throughput_units_per_hour",
+        "picker_utilization_fraction",
+        "returned_to_staging"
+      ],
+      "title": "BaselineKPIs",
+      "type": "object"
+    },
+    "BaselineScenario": {
+      "additionalProperties": false,
+      "properties": {
+        "scenario_id": {
+          "minLength": 1,
+          "title": "Scenario Id",
+          "type": "string"
+        },
+        "wave_number": {
+          "minLength": 1,
+          "title": "Wave Number",
+          "type": "string"
+        },
+        "picker_count": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Picker Count",
+          "type": "integer"
+        },
+        "picker_id": {
+          "minLength": 1,
+          "title": "Picker Id",
+          "type": "string"
+        },
+        "strategy": {
+          "enum": [
+            "source_order",
+            "farthest_first"
+          ],
+          "title": "Strategy",
+          "type": "string"
+        },
+        "cart_capacity_units": {
+          "exclusiveMinimum": 0,
+          "title": "Cart Capacity Units",
+          "type": "integer"
+        },
+        "walking_speed_source_units_per_s": {
+          "title": "Walking Speed Source Units Per S",
+          "type": "string"
+        },
+        "pick_time_s_per_unit": {
+          "title": "Pick Time S Per Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "wave_number",
+        "picker_count",
+        "picker_id",
+        "strategy",
+        "cart_capacity_units",
+        "walking_speed_source_units_per_s",
+        "pick_time_s_per_unit"
+      ],
+      "title": "BaselineScenario",
+      "type": "object"
+    },
+    "Layout": {
+      "properties": {
+        "zone": {
+          "title": "Zone",
+          "type": "string"
+        },
+        "staging_node_id": {
+          "title": "Staging Node Id",
+          "type": "string"
+        },
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/LayoutNode"
+          },
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/LayoutEdge"
+          },
+          "title": "Edges",
+          "type": "array"
+        },
+        "locations": {
+          "items": {
+            "$ref": "#/$defs/LayoutLocation"
+          },
+          "title": "Locations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "zone",
+        "staging_node_id",
+        "nodes",
+        "edges",
+        "locations"
+      ],
+      "title": "Layout",
+      "type": "object"
+    },
+    "LayoutEdge": {
+      "properties": {
+        "start": {
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "LayoutEdge",
+      "type": "object"
+    },
+    "LayoutLocation": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        },
+        "access_node_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Access Node Id"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "level",
+        "access_node_id"
+      ],
+      "title": "LayoutLocation",
+      "type": "object"
+    },
+    "LayoutNode": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "level": {
+          "title": "Level",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "x",
+        "y",
+        "level"
+      ],
+      "title": "LayoutNode",
+      "type": "object"
+    },
+    "Movement": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "enum": [
+            "MOVE_STARTED",
+            "MOVE_COMPLETED"
+          ],
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/MovementPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "Movement",
+      "type": "object"
+    },
+    "MovementPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "phase": {
+          "enum": [
+            "to_pick",
+            "return_to_staging"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "from_node_id": {
+          "title": "From Node Id",
+          "type": "string"
+        },
+        "to_node_id": {
+          "title": "To Node Id",
+          "type": "string"
+        },
+        "path_node_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Path Node Ids",
+          "type": "array"
+        },
+        "distance_source_units": {
+          "minimum": 0,
+          "title": "Distance Source Units",
+          "type": "number"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "phase",
+        "from_node_id",
+        "to_node_id",
+        "path_node_ids",
+        "distance_source_units",
+        "duration_s"
+      ],
+      "title": "MovementPayload",
+      "type": "object"
+    },
+    "PickCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "PICK_COMPLETED",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/PickCompletedPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "PickCompleted",
+      "type": "object"
+    },
+    "PickCompletedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "location_id": {
+          "title": "Location Id",
+          "type": "string"
+        },
+        "access_node_id": {
+          "title": "Access Node Id",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "stock_remaining_units": {
+          "minimum": 0,
+          "title": "Stock Remaining Units",
+          "type": "integer"
+        },
+        "cart_load_units": {
+          "exclusiveMinimum": 0,
+          "title": "Cart Load Units",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location_id",
+        "access_node_id",
+        "reference",
+        "size",
+        "quantity",
+        "duration_s",
+        "stock_remaining_units",
+        "cart_load_units"
+      ],
+      "title": "PickCompletedPayload",
+      "type": "object"
+    },
+    "PickPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "location_id": {
+          "title": "Location Id",
+          "type": "string"
+        },
+        "access_node_id": {
+          "title": "Access Node Id",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "exclusiveMinimum": 0,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "duration_s": {
+          "minimum": 0,
+          "title": "Duration S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "location_id",
+        "access_node_id",
+        "reference",
+        "size",
+        "quantity",
+        "duration_s"
+      ],
+      "title": "PickPayload",
+      "type": "object"
+    },
+    "PickStarted": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "PICK_STARTED",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/PickPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "PickStarted",
+      "type": "object"
+    },
+    "RunSummary": {
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "wave_number": {
+          "title": "Wave Number",
+          "type": "string"
+        },
+        "source_dir": {
+          "title": "Source Dir",
+          "type": "string"
+        },
+        "scenario": {
+          "$ref": "#/$defs/BaselineScenario"
+        },
+        "stock_policy": {
+          "title": "Stock Policy",
+          "type": "string"
+        },
+        "events_file": {
+          "default": "events.jsonl",
+          "title": "Events File",
+          "type": "string"
+        },
+        "event_count": {
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "kpis": {
+          "$ref": "#/$defs/BaselineKPIs"
+        },
+        "initial_stock": {
+          "items": {
+            "$ref": "#/$defs/StockRecord"
+          },
+          "title": "Initial Stock",
+          "type": "array"
+        },
+        "final_stock": {
+          "items": {
+            "$ref": "#/$defs/StockRecord"
+          },
+          "title": "Final Stock",
+          "type": "array"
+        }
+      },
+      "required": [
+        "run_id",
+        "wave_number",
+        "source_dir",
+        "scenario",
+        "stock_policy",
+        "event_count",
+        "kpis",
+        "initial_stock",
+        "final_stock"
+      ],
+      "title": "RunSummary",
+      "type": "object"
+    },
+    "StockRecord": {
+      "properties": {
+        "location_id": {
+          "title": "Location Id",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "quantity": {
+          "title": "Quantity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "location_id",
+        "reference",
+        "size",
+        "quantity"
+      ],
+      "title": "StockRecord",
+      "type": "object"
+    },
+    "WaveAssigned": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "WAVE_ASSIGNED",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/WaveAssignedPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "WaveAssigned",
+      "type": "object"
+    },
+    "WaveAssignedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "wave_number": {
+          "title": "Wave Number",
+          "type": "string"
+        },
+        "staging_node_id": {
+          "title": "Staging Node Id",
+          "type": "string"
+        },
+        "ordered_units": {
+          "exclusiveMinimum": 0,
+          "title": "Ordered Units",
+          "type": "integer"
+        },
+        "cart_capacity_units": {
+          "exclusiveMinimum": 0,
+          "title": "Cart Capacity Units",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wave_number",
+        "staging_node_id",
+        "ordered_units",
+        "cart_capacity_units"
+      ],
+      "title": "WaveAssignedPayload",
+      "type": "object"
+    },
+    "WaveCompleted": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "run_id": {
+          "minLength": 1,
+          "title": "Run Id",
+          "type": "string"
+        },
+        "sequence": {
+          "exclusiveMinimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "sim_time_s": {
+          "minimum": 0,
+          "title": "Sim Time S",
+          "type": "number"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "event_type": {
+          "const": "WAVE_COMPLETED",
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "$ref": "#/$defs/WaveCompletedPayload"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "sequence",
+        "sim_time_s",
+        "entity_id",
+        "event_type",
+        "payload"
+      ],
+      "title": "WaveCompleted",
+      "type": "object"
+    },
+    "WaveCompletedPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "wave_number": {
+          "title": "Wave Number",
+          "type": "string"
+        },
+        "staging_node_id": {
+          "title": "Staging Node Id",
+          "type": "string"
+        },
+        "delivered_units": {
+          "exclusiveMinimum": 0,
+          "title": "Delivered Units",
+          "type": "integer"
+        },
+        "cart_load_units": {
+          "const": 0,
+          "title": "Cart Load Units",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wave_number",
+        "staging_node_id",
+        "delivered_units",
+        "cart_load_units"
+      ],
+      "title": "WaveCompletedPayload",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "summary": {
+      "$ref": "#/$defs/RunSummary"
+    },
+    "layout": {
+      "$ref": "#/$defs/Layout"
+    },
+    "events": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "MOVE_COMPLETED": "#/$defs/Movement",
+            "MOVE_STARTED": "#/$defs/Movement",
+            "PICK_COMPLETED": "#/$defs/PickCompleted",
+            "PICK_STARTED": "#/$defs/PickStarted",
+            "WAVE_ASSIGNED": "#/$defs/WaveAssigned",
+            "WAVE_COMPLETED": "#/$defs/WaveCompleted"
+          },
+          "propertyName": "event_type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/WaveAssigned"
+          },
+          {
+            "$ref": "#/$defs/Movement"
+          },
+          {
+            "$ref": "#/$defs/PickStarted"
+          },
+          {
+            "$ref": "#/$defs/PickCompleted"
+          },
+          {
+            "$ref": "#/$defs/WaveCompleted"
+          }
+        ]
+      },
+      "title": "Events",
+      "type": "array"
+    }
+  },
+  "required": [
+    "summary",
+    "layout",
+    "events"
+  ],
+  "title": "ReplayBundle",
+  "type": "object"
+}

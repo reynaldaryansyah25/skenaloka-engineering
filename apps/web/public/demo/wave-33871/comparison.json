@@ -1,0 +1,10 @@
+{
+  "baseline_id": "demo-baseline-33871",
+  "alternative_id": "demo-alternative-33871",
+  "distance_delta_source_units": 0.0,
+  "makespan_delta_s": 0.0,
+  "delivered_delta_units": 0,
+  "changed_parameters": [
+    "strategy"
+  ]
+}

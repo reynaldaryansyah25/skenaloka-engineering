@@ -1,0 +1,3643 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Skenaloka Engineering API",
+    "version": "2.0.0"
+  },
+  "paths": {
+    "/api/v1/catalog": {
+      "get": {
+        "summary": "Listing",
+        "operationId": "listing_api_v1_catalog_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "ready",
+                "scenario",
+                "blocked"
+              ],
+              "type": "string",
+              "default": "ready",
+              "title": "Status"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/{number}": {
+      "get": {
+        "summary": "Detail",
+        "operationId": "detail_api_v1_catalog__number__get",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inventory": {
+      "get": {
+        "summary": "Inventory",
+        "operationId": "inventory_api_v1_inventory_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 18,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pilot/validate": {
+      "post": {
+        "summary": "Validate Csv",
+        "operationId": "validate_csv_api_v1_pilot_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_validate_csv_api_v1_pilot_validate_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PilotLine"
+                  },
+                  "type": "array",
+                  "title": "Response Validate Csv Api V1 Pilot Validate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts": {
+      "get": {
+        "summary": "History",
+        "operationId": "history_api_v1_shifts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Trial"
+                  },
+                  "type": "array",
+                  "title": "Response History Api V1 Shifts Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create",
+        "operationId": "create_api_v1_shifts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftReplay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{run_id}": {
+      "get": {
+        "summary": "Reopen",
+        "operationId": "reopen_api_v1_shifts__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftReplay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/optimize": {
+      "post": {
+        "summary": "Optimize",
+        "operationId": "optimize_api_v1_shifts_optimize_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/compare/{policy}": {
+      "post": {
+        "summary": "Compare Policy",
+        "operationId": "compare_policy_api_v1_shifts_compare__policy__post",
+        "parameters": [
+          {
+            "name": "policy",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "storage",
+                "release",
+                "staging",
+                "schedule",
+                "disruption",
+                "transfer"
+              ],
+              "type": "string",
+              "title": "Policy"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/{kind}": {
+      "get": {
+        "summary": "Library",
+        "operationId": "library_api_v1_library__kind__get",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "runs",
+                "shifts"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Archived"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Edit Library",
+        "operationId": "edit_library_api_v1_library__kind__post",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "runs",
+                "shifts"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Edit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "summary": "Status",
+        "operationId": "status_api_v1_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineeringStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs": {
+      "get": {
+        "summary": "Recent Runs",
+        "operationId": "recent_runs_api_v1_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "title": "Response Recent Runs Api V1 Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Run",
+        "operationId": "create_run_api_v1_runs_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayBundle"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Simulation cannot complete"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/runs/{run_id}": {
+      "get": {
+        "summary": "Replay",
+        "operationId": "replay_api_v1_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayBundle"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run does not exist"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compare": {
+      "get": {
+        "summary": "Compare",
+        "operationId": "compare_api_v1_compare_get",
+        "parameters": [
+          {
+            "name": "baseline_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Baseline Id"
+            }
+          },
+          {
+            "name": "alternative_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alternative Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunComparison"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run does not exist"
+          },
+          "409": {
+            "description": "Starting conditions differ"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/forecast": {
+      "get": {
+        "summary": "Forecast",
+        "operationId": "forecast_api_v1_forecast_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant": {
+      "post": {
+        "summary": "Ask",
+        "operationId": "ask_api_v1_assistant_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/InspectRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompareRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExperimentRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ShiftToolRequest"
+                  }
+                ],
+                "title": "Request",
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "inspect": "#/components/schemas/InspectRequest",
+                    "compare": "#/components/schemas/CompareRequest",
+                    "experiment": "#/components/schemas/ExperimentRequest",
+                    "chat": "#/components/schemas/ChatRequest",
+                    "inspect_shift": "#/components/schemas/ShiftToolRequest",
+                    "optimize_shift": "#/components/schemas/ShiftToolRequest",
+                    "investigate_shift": "#/components/schemas/ShiftToolRequest",
+                    "test_recommendation": "#/components/schemas/ShiftToolRequest"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAnswer"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Model unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Activity": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sequence"
+          },
+          "sim_time_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sim Time S"
+          },
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "TRIP_ASSIGNED",
+              "TRIP_DELIVERED",
+              "WAIT_STARTED",
+              "WAIT_ENDED",
+              "UNLOADING",
+              "BREAK_STARTED",
+              "BREAK_ENDED",
+              "LIFT_STARTED"
+            ],
+            "title": "Event Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/ActivityData"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "run_id",
+          "sequence",
+          "sim_time_s",
+          "entity_id",
+          "event_type",
+          "payload"
+        ],
+        "title": "Activity"
+      },
+      "ActivityData": {
+        "properties": {
+          "wave_number": {
+            "type": "string",
+            "title": "Wave Number"
+          },
+          "staging_node_id": {
+            "type": "string",
+            "title": "Staging Node Id",
+            "default": "CC-08"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource",
+            "default": ""
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "default": 0
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "wave_number"
+        ],
+        "title": "ActivityData"
+      },
+      "Allocation": {
+        "properties": {
+          "wave": {
+            "type": "string",
+            "title": "Wave"
+          },
+          "original": {
+            "type": "string",
+            "title": "Original"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "access"
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wave",
+          "original",
+          "location",
+          "reference",
+          "size",
+          "units",
+          "reason"
+        ],
+        "title": "Allocation"
+      },
+      "AssistantAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "run_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Run Ids"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "llm"
+            ],
+            "title": "Mode"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "run_ids",
+          "mode",
+          "evidence"
+        ],
+        "title": "AssistantAnswer"
+      },
+      "BaselineKPIs": {
+        "properties": {
+          "ordered_units": {
+            "type": "integer",
+            "title": "Ordered Units"
+          },
+          "picked_units": {
+            "type": "integer",
+            "title": "Picked Units"
+          },
+          "delivered_units": {
+            "type": "integer",
+            "title": "Delivered Units"
+          },
+          "backlog_units": {
+            "type": "integer",
+            "title": "Backlog Units"
+          },
+          "visited_picking_locations": {
+            "type": "integer",
+            "title": "Visited Picking Locations"
+          },
+          "peak_cart_load_units": {
+            "type": "integer",
+            "title": "Peak Cart Load Units"
+          },
+          "distance_source_units": {
+            "type": "number",
+            "title": "Distance Source Units"
+          },
+          "walking_time_s": {
+            "type": "number",
+            "title": "Walking Time S"
+          },
+          "picking_time_s": {
+            "type": "number",
+            "title": "Picking Time S"
+          },
+          "makespan_s": {
+            "type": "number",
+            "title": "Makespan S"
+          },
+          "throughput_units_per_hour": {
+            "type": "number",
+            "title": "Throughput Units Per Hour"
+          },
+          "picker_utilization_fraction": {
+            "type": "number",
+            "title": "Picker Utilization Fraction"
+          },
+          "returned_to_staging": {
+            "type": "boolean",
+            "title": "Returned To Staging"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ordered_units",
+          "picked_units",
+          "delivered_units",
+          "backlog_units",
+          "visited_picking_locations",
+          "peak_cart_load_units",
+          "distance_source_units",
+          "walking_time_s",
+          "picking_time_s",
+          "makespan_s",
+          "throughput_units_per_hour",
+          "picker_utilization_fraction",
+          "returned_to_staging"
+        ],
+        "title": "BaselineKPIs"
+      },
+      "BaselineScenario": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Scenario Id"
+          },
+          "wave_number": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Wave Number"
+          },
+          "picker_count": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Picker Count"
+          },
+          "picker_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Picker Id"
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "source_order",
+              "farthest_first"
+            ],
+            "title": "Strategy"
+          },
+          "cart_capacity_units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cart Capacity Units"
+          },
+          "walking_speed_source_units_per_s": {
+            "type": "string",
+            "title": "Walking Speed Source Units Per S"
+          },
+          "pick_time_s_per_unit": {
+            "type": "string",
+            "title": "Pick Time S Per Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "wave_number",
+          "picker_count",
+          "picker_id",
+          "strategy",
+          "cart_capacity_units",
+          "walking_speed_source_units_per_s",
+          "pick_time_s_per_unit"
+        ],
+        "title": "BaselineScenario"
+      },
+      "Body_validate_csv_api_v1_pilot_validate_post": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 100000,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "Body_validate_csv_api_v1_pilot_validate_post"
+      },
+      "Capacity": {
+        "properties": {
+          "servers": {
+            "type": "integer",
+            "title": "Servers"
+          },
+          "busy_s": {
+            "type": "number",
+            "title": "Busy S",
+            "default": 0
+          },
+          "wait_s": {
+            "type": "number",
+            "title": "Wait S",
+            "default": 0
+          },
+          "unavailable_s": {
+            "type": "number",
+            "title": "Unavailable S",
+            "default": 0
+          },
+          "utilization": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Utilization",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "servers"
+        ],
+        "title": "Capacity"
+      },
+      "ChatRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "chat",
+            "title": "Action"
+          },
+          "prompt": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Prompt"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "prompt"
+        ],
+        "title": "ChatRequest"
+      },
+      "CompareRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "compare",
+            "title": "Action"
+          },
+          "baseline_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Baseline Id"
+          },
+          "alternative_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Alternative Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "baseline_id",
+          "alternative_id"
+        ],
+        "title": "CompareRequest"
+      },
+      "Edit": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "favorite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favorite"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "Edit"
+      },
+      "EngineeringStatus": {
+        "properties": {
+          "wave_number": {
+            "type": "string",
+            "title": "Wave Number"
+          },
+          "ordered_units": {
+            "type": "integer",
+            "title": "Ordered Units"
+          },
+          "active_zone": {
+            "type": "string",
+            "title": "Active Zone"
+          },
+          "assistant_mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "llm"
+            ],
+            "title": "Assistant Mode"
+          },
+          "forecast_calendar_verified": {
+            "type": "boolean",
+            "title": "Forecast Calendar Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wave_number",
+          "ordered_units",
+          "active_zone",
+          "assistant_mode",
+          "forecast_calendar_verified"
+        ],
+        "title": "EngineeringStatus"
+      },
+      "ExperimentRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "experiment",
+            "title": "Action"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/RunRequest"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "scenario"
+        ],
+        "title": "ExperimentRequest"
+      },
+      "ForecastReport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "calendar_unverified",
+              "insufficient_data",
+              "ready"
+            ],
+            "title": "Status"
+          },
+          "observed_days": {
+            "type": "integer",
+            "title": "Observed Days"
+          },
+          "missing_days": {
+            "type": "integer",
+            "title": "Missing Days"
+          },
+          "test_days": {
+            "type": "integer",
+            "title": "Test Days"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/ModelScore"
+            },
+            "type": "array",
+            "title": "Scores"
+          },
+          "selected_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Model"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
+          },
+          "predicted_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predicted Units"
+          },
+          "typical_error_units": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Error Units"
+          },
+          "first_test_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Test Date"
+          },
+          "last_observation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Observation"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Blockers",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "observed_days",
+          "missing_days",
+          "test_days",
+          "scores"
+        ],
+        "title": "ForecastReport"
+      },
+      "Fulfillment": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "catalog",
+              "pilot"
+            ],
+            "title": "Source"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            },
+            "type": "array",
+            "title": "Orders"
+          },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/PickLine"
+            },
+            "type": "array",
+            "title": "Picks"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/Stage"
+            },
+            "type": "array",
+            "title": "Stages",
+            "default": []
+          },
+          "shipped": {
+            "type": "integer",
+            "title": "Shipped",
+            "default": 0
+          },
+          "waiting": {
+            "type": "integer",
+            "title": "Waiting",
+            "default": 0
+          },
+          "pick_finish_s": {
+            "type": "number",
+            "title": "Pick Finish S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "orders",
+          "picks",
+          "pick_finish_s"
+        ],
+        "title": "Fulfillment"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InspectRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "inspect",
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "InspectRequest"
+      },
+      "Layout": {
+        "properties": {
+          "zone": {
+            "type": "string",
+            "title": "Zone"
+          },
+          "staging_node_id": {
+            "type": "string",
+            "title": "Staging Node Id"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/LayoutLocation"
+            },
+            "type": "array",
+            "title": "Locations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zone",
+          "staging_node_id",
+          "nodes",
+          "edges",
+          "locations"
+        ],
+        "title": "Layout"
+      },
+      "LayoutEdge": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "LayoutEdge"
+      },
+      "LayoutLocation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          },
+          "access_node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Node Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "level",
+          "access_node_id"
+        ],
+        "title": "LayoutLocation"
+      },
+      "LayoutNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "x",
+          "y",
+          "level"
+        ],
+        "title": "LayoutNode"
+      },
+      "ModelScore": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "mae": {
+            "type": "number",
+            "title": "Mae"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wape"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "mae",
+          "wape"
+        ],
+        "title": "ModelScore"
+      },
+      "Movement": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sequence"
+          },
+          "sim_time_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sim Time S"
+          },
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "MOVE_STARTED",
+              "MOVE_COMPLETED"
+            ],
+            "title": "Event Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/MovementPayload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "run_id",
+          "sequence",
+          "sim_time_s",
+          "entity_id",
+          "event_type",
+          "payload"
+        ],
+        "title": "Movement"
+      },
+      "MovementPayload": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "to_pick",
+              "return_to_staging"
+            ],
+            "title": "Phase"
+          },
+          "from_node_id": {
+            "type": "string",
+            "title": "From Node Id"
+          },
+          "to_node_id": {
+            "type": "string",
+            "title": "To Node Id"
+          },
+          "path_node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Path Node Ids"
+          },
+          "distance_source_units": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Distance Source Units"
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Duration S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phase",
+          "from_node_id",
+          "to_node_id",
+          "path_node_ids",
+          "distance_source_units",
+          "duration_s"
+        ],
+        "title": "MovementPayload"
+      },
+      "Operations": {
+        "properties": {
+          "fill_rate": {
+            "type": "number",
+            "title": "Fill Rate"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "complete": {
+            "type": "integer",
+            "title": "Complete"
+          },
+          "shipped_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped Orders"
+          },
+          "shipped_at_cutoff": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped At Cutoff"
+          },
+          "fulfillment": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfillment"
+          },
+          "shipping_per_hour": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipping Per Hour"
+          },
+          "productivity": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Productivity"
+          },
+          "capacity": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Capacity"
+            },
+            "type": "object",
+            "title": "Capacity"
+          },
+          "constraint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraint"
+          },
+          "queue_s": {
+            "type": "number",
+            "title": "Queue S"
+          },
+          "traffic_peak": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traffic Peak"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fill_rate",
+          "orders",
+          "complete",
+          "shipped_orders",
+          "shipped_at_cutoff",
+          "fulfillment",
+          "shipping_per_hour",
+          "productivity",
+          "capacity",
+          "constraint",
+          "queue_s",
+          "traffic_peak"
+        ],
+        "title": "Operations"
+      },
+      "Order": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "required": {
+            "type": "integer",
+            "title": "Required"
+          },
+          "planned": {
+            "type": "integer",
+            "title": "Planned"
+          },
+          "waves": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Waves"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered",
+            "default": 0
+          },
+          "consolidated": {
+            "type": "integer",
+            "title": "Consolidated",
+            "default": 0
+          },
+          "shipped": {
+            "type": "integer",
+            "title": "Shipped",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "required",
+          "planned",
+          "waves",
+          "verified"
+        ],
+        "title": "Order"
+      },
+      "PickCompleted": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sequence"
+          },
+          "sim_time_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sim Time S"
+          },
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "const": "PICK_COMPLETED",
+            "title": "Event Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/PickCompletedPayload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "run_id",
+          "sequence",
+          "sim_time_s",
+          "entity_id",
+          "event_type",
+          "payload"
+        ],
+        "title": "PickCompleted"
+      },
+      "PickCompletedPayload": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "access_node_id": {
+            "type": "string",
+            "title": "Access Node Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Duration S"
+          },
+          "stock_remaining_units": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Stock Remaining Units"
+          },
+          "cart_load_units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cart Load Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location_id",
+          "access_node_id",
+          "reference",
+          "size",
+          "quantity",
+          "duration_s",
+          "stock_remaining_units",
+          "cart_load_units"
+        ],
+        "title": "PickCompletedPayload"
+      },
+      "PickLine": {
+        "properties": {
+          "staging": {
+            "type": "string",
+            "title": "Staging",
+            "default": "CC-08"
+          },
+          "order": {
+            "type": "string",
+            "title": "Order"
+          },
+          "wave": {
+            "type": "string",
+            "title": "Wave"
+          },
+          "trip": {
+            "type": "string",
+            "title": "Trip"
+          },
+          "picker": {
+            "type": "string",
+            "title": "Picker"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "scan": {
+            "type": "number",
+            "title": "Scan"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          },
+          "handoff": {
+            "type": "number",
+            "title": "Handoff"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order",
+          "wave",
+          "trip",
+          "picker",
+          "location",
+          "reference",
+          "size",
+          "units",
+          "start",
+          "scan",
+          "end",
+          "handoff"
+        ],
+        "title": "PickLine"
+      },
+      "PickPayload": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "access_node_id": {
+            "type": "string",
+            "title": "Access Node Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "quantity": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Duration S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location_id",
+          "access_node_id",
+          "reference",
+          "size",
+          "quantity",
+          "duration_s"
+        ],
+        "title": "PickPayload"
+      },
+      "PickStarted": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sequence"
+          },
+          "sim_time_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sim Time S"
+          },
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "const": "PICK_STARTED",
+            "title": "Event Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/PickPayload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "run_id",
+          "sequence",
+          "sim_time_s",
+          "entity_id",
+          "event_type",
+          "payload"
+        ],
+        "title": "PickStarted"
+      },
+      "PilotLine": {
+        "properties": {
+          "wave": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,30}$",
+            "title": "Wave"
+          },
+          "location": {
+            "type": "string",
+            "pattern": "^[A-R]-[0-9]{2}-[0-9]{2}$",
+            "title": "Location"
+          },
+          "reference": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,40}$",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "pattern": "^[0-9]{1,4}(\\.[0-9]{1,3})?$",
+            "title": "Size"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 500.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Quantity"
+          },
+          "on_hand": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "On Hand"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "wave",
+          "location",
+          "reference",
+          "size",
+          "quantity",
+          "on_hand"
+        ],
+        "title": "PilotLine"
+      },
+      "Recommendation": {
+        "properties": {
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "type": "array",
+            "title": "Trials"
+          },
+          "recommended_id": {
+            "type": "string",
+            "title": "Recommended Id"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trials",
+          "recommended_id",
+          "explanation"
+        ],
+        "title": "Recommendation"
+      },
+      "ReplayBundle": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "events": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/WaveAssigned"
+                },
+                {
+                  "$ref": "#/components/schemas/Movement"
+                },
+                {
+                  "$ref": "#/components/schemas/PickStarted"
+                },
+                {
+                  "$ref": "#/components/schemas/PickCompleted"
+                },
+                {
+                  "$ref": "#/components/schemas/WaveCompleted"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "event_type",
+                "mapping": {
+                  "MOVE_COMPLETED": "#/components/schemas/Movement",
+                  "MOVE_STARTED": "#/components/schemas/Movement",
+                  "PICK_COMPLETED": "#/components/schemas/PickCompleted",
+                  "PICK_STARTED": "#/components/schemas/PickStarted",
+                  "WAVE_ASSIGNED": "#/components/schemas/WaveAssigned",
+                  "WAVE_COMPLETED": "#/components/schemas/WaveCompleted"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "layout",
+          "events"
+        ],
+        "title": "ReplayBundle"
+      },
+      "Report": {
+        "properties": {
+          "operations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Operations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "title": "Variant",
+            "default": ""
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "flow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fulfillment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "type": "array",
+            "title": "Allocations",
+            "default": []
+          },
+          "corridors": {
+            "additionalProperties": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Corridors"
+          },
+          "waves": {
+            "items": {
+              "$ref": "#/components/schemas/WaveReport"
+            },
+            "type": "array",
+            "title": "Waves"
+          },
+          "resources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ResourceStats"
+            },
+            "type": "object",
+            "title": "Resources"
+          },
+          "workers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorkerStats"
+            },
+            "type": "object",
+            "title": "Workers"
+          },
+          "heat": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Heat"
+          },
+          "provisioned": {
+            "items": {
+              "$ref": "#/components/schemas/StockRecord"
+            },
+            "type": "array",
+            "title": "Provisioned"
+          },
+          "swaps": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Swaps"
+          },
+          "blocked_units": {
+            "type": "integer",
+            "title": "Blocked Units"
+          },
+          "at_cutoff_backlog": {
+            "type": "integer",
+            "title": "At Cutoff Backlog"
+          },
+          "overtime_s": {
+            "type": "number",
+            "title": "Overtime S"
+          },
+          "wait_s": {
+            "type": "number",
+            "title": "Wait S"
+          },
+          "bottleneck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bottleneck"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corridors",
+          "waves",
+          "resources",
+          "workers",
+          "heat",
+          "provisioned",
+          "swaps",
+          "blocked_units",
+          "at_cutoff_backlog",
+          "overtime_s",
+          "wait_s",
+          "bottleneck",
+          "dataset"
+        ],
+        "title": "Report"
+      },
+      "ResourceStats": {
+        "properties": {
+          "visits": {
+            "type": "integer",
+            "title": "Visits",
+            "default": 0
+          },
+          "wait_s": {
+            "type": "number",
+            "title": "Wait S",
+            "default": 0
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ResourceStats"
+      },
+      "RunComparison": {
+        "properties": {
+          "baseline_id": {
+            "type": "string",
+            "title": "Baseline Id"
+          },
+          "alternative_id": {
+            "type": "string",
+            "title": "Alternative Id"
+          },
+          "distance_delta_source_units": {
+            "type": "number",
+            "title": "Distance Delta Source Units"
+          },
+          "makespan_delta_s": {
+            "type": "number",
+            "title": "Makespan Delta S"
+          },
+          "delivered_delta_units": {
+            "type": "integer",
+            "title": "Delivered Delta Units"
+          },
+          "changed_parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Parameters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "baseline_id",
+          "alternative_id",
+          "distance_delta_source_units",
+          "makespan_delta_s",
+          "delivered_delta_units",
+          "changed_parameters"
+        ],
+        "title": "RunComparison"
+      },
+      "RunRequest": {
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "source_order",
+              "farthest_first"
+            ],
+            "title": "Strategy",
+            "default": "source_order"
+          },
+          "picker_count": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Picker Count",
+            "default": 1
+          },
+          "cart_capacity_units": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Cart Capacity Units",
+            "default": 24
+          },
+          "walking_speed_source_units_per_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.1
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Walking Speed Source Units Per S",
+            "default": "10"
+          },
+          "pick_time_s_per_unit": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 120.0,
+                "minimum": 0.1
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Pick Time S Per Unit",
+            "default": "2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RunRequest"
+      },
+      "RunSummary": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "wave_number": {
+            "type": "string",
+            "title": "Wave Number"
+          },
+          "source_dir": {
+            "type": "string",
+            "title": "Source Dir"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/BaselineScenario"
+          },
+          "stock_policy": {
+            "type": "string",
+            "title": "Stock Policy"
+          },
+          "events_file": {
+            "type": "string",
+            "title": "Events File",
+            "default": "events.jsonl"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/BaselineKPIs"
+          },
+          "initial_stock": {
+            "items": {
+              "$ref": "#/components/schemas/StockRecord"
+            },
+            "type": "array",
+            "title": "Initial Stock"
+          },
+          "final_stock": {
+            "items": {
+              "$ref": "#/components/schemas/StockRecord"
+            },
+            "type": "array",
+            "title": "Final Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "wave_number",
+          "source_dir",
+          "scenario",
+          "stock_policy",
+          "event_count",
+          "kpis",
+          "initial_stock",
+          "final_stock"
+        ],
+        "title": "RunSummary"
+      },
+      "ShiftReplay": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version",
+            "default": "1.0"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ShiftSummary"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/Layout"
+          },
+          "events": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Activity"
+                },
+                {
+                  "$ref": "#/components/schemas/Movement"
+                },
+                {
+                  "$ref": "#/components/schemas/PickStarted"
+                },
+                {
+                  "$ref": "#/components/schemas/PickCompleted"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "event_type",
+                "mapping": {
+                  "BREAK_ENDED": "#/components/schemas/Activity",
+                  "BREAK_STARTED": "#/components/schemas/Activity",
+                  "LIFT_STARTED": "#/components/schemas/Activity",
+                  "MOVE_COMPLETED": "#/components/schemas/Movement",
+                  "MOVE_STARTED": "#/components/schemas/Movement",
+                  "PICK_COMPLETED": "#/components/schemas/PickCompleted",
+                  "PICK_STARTED": "#/components/schemas/PickStarted",
+                  "TRIP_ASSIGNED": "#/components/schemas/Activity",
+                  "TRIP_DELIVERED": "#/components/schemas/Activity",
+                  "UNLOADING": "#/components/schemas/Activity",
+                  "WAIT_ENDED": "#/components/schemas/Activity",
+                  "WAIT_STARTED": "#/components/schemas/Activity"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "layout",
+          "events"
+        ],
+        "title": "ShiftReplay"
+      },
+      "ShiftRequest": {
+        "properties": {
+          "waves": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,30}$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Waves"
+          },
+          "picker_count": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Picker Count",
+            "default": 3
+          },
+          "cart_capacity_units": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Cart Capacity Units",
+            "default": 24
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "source_order",
+              "farthest_first",
+              "nearest",
+              "two_opt"
+            ],
+            "title": "Strategy",
+            "default": "source_order"
+          },
+          "dispatch": {
+            "type": "string",
+            "enum": [
+              "batch",
+              "balanced"
+            ],
+            "title": "Dispatch",
+            "default": "batch"
+          },
+          "stock_policy": {
+            "type": "string",
+            "enum": [
+              "strict",
+              "provision",
+              "backlog",
+              "alternate"
+            ],
+            "title": "Stock Policy",
+            "default": "strict"
+          },
+          "walking_speed_source_units_per_s": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.1,
+            "title": "Walking Speed Source Units Per S",
+            "default": 10
+          },
+          "pick_time_s_per_unit": {
+            "type": "number",
+            "maximum": 120.0,
+            "minimum": 0.1,
+            "title": "Pick Time S Per Unit",
+            "default": 2
+          },
+          "release_interval_s": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Release Interval S",
+            "default": 30
+          },
+          "shift_duration_s": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 1.0,
+            "title": "Shift Duration S",
+            "default": 28800
+          },
+          "aisle_capacity": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Aisle Capacity",
+            "default": 2
+          },
+          "staging_capacity": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 1.0,
+            "title": "Staging Capacity",
+            "default": 1
+          },
+          "unload_s": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "Unload S",
+            "default": 8
+          },
+          "lift_count": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Lift Count",
+            "default": 1
+          },
+          "lift_time_s": {
+            "type": "integer",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Lift Time S",
+            "default": 15
+          },
+          "break_after_s": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Break After S",
+            "default": 0
+          },
+          "break_duration_s": {
+            "type": "integer",
+            "maximum": 7200.0,
+            "minimum": 1.0,
+            "title": "Break Duration S",
+            "default": 900
+          },
+          "closed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 27,
+            "title": "Closed"
+          },
+          "outbound": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 27,
+            "title": "Outbound"
+          },
+          "priority": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,30}$"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Priority"
+          },
+          "slotting": {
+            "type": "boolean",
+            "title": "Slotting",
+            "default": false
+          },
+          "outbound_enabled": {
+            "type": "boolean",
+            "title": "Outbound Enabled",
+            "default": false
+          },
+          "active_wave_limit": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Active Wave Limit",
+            "default": 0
+          },
+          "second_staging": {
+            "type": "boolean",
+            "title": "Second Staging",
+            "default": false
+          },
+          "stagger_s": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Stagger S",
+            "default": 0
+          },
+          "packing_stop_s": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Packing Stop S",
+            "default": 0
+          },
+          "packing_resume_after_s": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Packing Resume After S",
+            "default": 0
+          },
+          "transfer_mode": {
+            "type": "string",
+            "enum": [
+              "manual",
+              "agv"
+            ],
+            "title": "Transfer Mode",
+            "default": "manual"
+          },
+          "agv_s": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Agv S",
+            "default": 14
+          },
+          "transfer_s": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Transfer S",
+            "default": 24
+          },
+          "sort_s_per_unit": {
+            "type": "number",
+            "maximum": 120.0,
+            "minimum": 0.1,
+            "title": "Sort S Per Unit",
+            "default": 2
+          },
+          "qc_s_per_unit": {
+            "type": "number",
+            "maximum": 120.0,
+            "minimum": 0.1,
+            "title": "Qc S Per Unit",
+            "default": 1.5
+          },
+          "pack_s": {
+            "type": "number",
+            "maximum": 900.0,
+            "minimum": 1.0,
+            "title": "Pack S",
+            "default": 18
+          },
+          "stage_s": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Stage S",
+            "default": 10
+          },
+          "load_s": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Load S",
+            "default": 12
+          },
+          "packers": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Packers",
+            "default": 1
+          },
+          "pilot": {
+            "items": {
+              "$ref": "#/components/schemas/PilotLine"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Pilot"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "waves"
+        ],
+        "title": "ShiftRequest"
+      },
+      "ShiftSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "wave_number": {
+            "type": "string",
+            "title": "Wave Number"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/BaselineKPIs"
+          },
+          "event_count": {
+            "type": "integer",
+            "title": "Event Count"
+          },
+          "initial_stock": {
+            "items": {
+              "$ref": "#/components/schemas/StockRecord"
+            },
+            "type": "array",
+            "title": "Initial Stock"
+          },
+          "final_stock": {
+            "items": {
+              "$ref": "#/components/schemas/StockRecord"
+            },
+            "type": "array",
+            "title": "Final Stock"
+          },
+          "report": {
+            "$ref": "#/components/schemas/Report"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "wave_number",
+          "scenario",
+          "kpis",
+          "event_count",
+          "initial_stock",
+          "final_stock",
+          "report"
+        ],
+        "title": "ShiftSummary"
+      },
+      "ShiftToolRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "inspect_shift",
+              "optimize_shift",
+              "investigate_shift",
+              "test_recommendation"
+            ],
+            "title": "Action"
+          },
+          "run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Run Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "run_id"
+        ],
+        "title": "ShiftToolRequest"
+      },
+      "Stage": {
+        "properties": {
+          "staging": {
+            "type": "string",
+            "title": "Staging",
+            "default": "CC-08"
+          },
+          "staging_y": {
+            "type": "number",
+            "title": "Staging Y",
+            "default": 631
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "fetch",
+              "unload",
+              "transfer",
+              "return_cart",
+              "sort",
+              "qc",
+              "pack",
+              "stage",
+              "load",
+              "shipped"
+            ],
+            "title": "Stage"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "trip": {
+            "type": "string",
+            "title": "Trip"
+          },
+          "order": {
+            "type": "string",
+            "title": "Order"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "start": {
+            "type": "number",
+            "title": "Start"
+          },
+          "end": {
+            "type": "number",
+            "title": "End"
+          },
+          "wait": {
+            "type": "number",
+            "title": "Wait",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "actor",
+          "trip",
+          "order",
+          "units",
+          "start",
+          "end"
+        ],
+        "title": "Stage"
+      },
+      "StockRecord": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "title": "Location Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location_id",
+          "reference",
+          "size",
+          "quantity"
+        ],
+        "title": "StockRecord"
+      },
+      "Trial": {
+        "properties": {
+          "variant": {
+            "type": "string",
+            "title": "Variant",
+            "default": ""
+          },
+          "shipped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped"
+          },
+          "shipped_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped Orders"
+          },
+          "system_wait_s": {
+            "type": "number",
+            "title": "System Wait S",
+            "default": 0
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "pickers": {
+            "type": "integer",
+            "title": "Pickers"
+          },
+          "dispatch": {
+            "type": "string",
+            "title": "Dispatch"
+          },
+          "slotting": {
+            "type": "boolean",
+            "title": "Slotting"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "distance": {
+            "type": "number",
+            "title": "Distance"
+          },
+          "wait_s": {
+            "type": "number",
+            "title": "Wait S"
+          },
+          "backlog": {
+            "type": "integer",
+            "title": "Backlog"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "strategy",
+          "pickers",
+          "dispatch",
+          "slotting",
+          "delivered",
+          "duration_s",
+          "distance",
+          "wait_s",
+          "backlog"
+        ],
+        "title": "Trial"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WaveAssigned": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sequence"
+          },
+          "sim_time_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sim Time S"
+          },
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "const": "WAVE_ASSIGNED",
+            "title": "Event Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/WaveAssignedPayload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "run_id",
+          "sequence",
+          "sim_time_s",
+          "entity_id",
+          "event_type",
+          "payload"
+        ],
+        "title": "WaveAssigned"
+      },
+      "WaveAssignedPayload": {
+        "properties": {
+          "wave_number": {
+            "type": "string",
+            "title": "Wave Number"
+          },
+          "staging_node_id": {
+            "type": "string",
+            "title": "Staging Node Id"
+          },
+          "ordered_units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Ordered Units"
+          },
+          "cart_capacity_units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cart Capacity Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "wave_number",
+          "staging_node_id",
+          "ordered_units",
+          "cart_capacity_units"
+        ],
+        "title": "WaveAssignedPayload"
+      },
+      "WaveCompleted": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Schema Version"
+          },
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Run Id"
+          },
+          "sequence": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Sequence"
+          },
+          "sim_time_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Sim Time S"
+          },
+          "entity_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Id"
+          },
+          "event_type": {
+            "type": "string",
+            "const": "WAVE_COMPLETED",
+            "title": "Event Type"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/WaveCompletedPayload"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "run_id",
+          "sequence",
+          "sim_time_s",
+          "entity_id",
+          "event_type",
+          "payload"
+        ],
+        "title": "WaveCompleted"
+      },
+      "WaveCompletedPayload": {
+        "properties": {
+          "wave_number": {
+            "type": "string",
+            "title": "Wave Number"
+          },
+          "staging_node_id": {
+            "type": "string",
+            "title": "Staging Node Id"
+          },
+          "delivered_units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Delivered Units"
+          },
+          "cart_load_units": {
+            "type": "integer",
+            "const": 0,
+            "title": "Cart Load Units"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "wave_number",
+          "staging_node_id",
+          "delivered_units",
+          "cart_load_units"
+        ],
+        "title": "WaveCompletedPayload"
+      },
+      "WaveReport": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "release_s": {
+            "type": "number",
+            "title": "Release S"
+          },
+          "scheduled_s": {
+            "type": "number",
+            "title": "Scheduled S",
+            "default": 0
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered",
+            "default": 0
+          },
+          "backlog": {
+            "type": "integer",
+            "title": "Backlog",
+            "default": 0
+          },
+          "completed_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "release_s",
+          "units"
+        ],
+        "title": "WaveReport"
+      },
+      "WorkerStats": {
+        "properties": {
+          "home": {
+            "type": "string",
+            "title": "Home",
+            "default": "CC-08"
+          },
+          "available_s": {
+            "type": "number",
+            "title": "Available S",
+            "default": 0
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips",
+            "default": 0
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units",
+            "default": 0
+          },
+          "busy_s": {
+            "type": "number",
+            "title": "Busy S",
+            "default": 0
+          },
+          "wait_s": {
+            "type": "number",
+            "title": "Wait S",
+            "default": 0
+          },
+          "utilization": {
+            "type": "number",
+            "title": "Utilization",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "WorkerStats"
+      }
+    }
+  }
+}

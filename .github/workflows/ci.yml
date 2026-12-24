@@ -1,0 +1,46 @@
+name: Verify engineering system
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: python -m pip install -e '.[test]'
+      - run: python -m pytest
+      - run: python -m skenaloka_warehouse.experiments.publish_demo
+      - run: git diff --exit-code -- contracts/v1/replay.schema.json contracts/v1/shift.schema.json apps/web/public/demo apps/web/src/engine/scene/network.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - run: npm test && npm run build && npm run build:demo
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: |
+          SKENALOKA_DB="$RUNNER_TEMP/engineering.sqlite3" python -m uvicorn --factory skenaloka_warehouse.api.main:create_app --host 127.0.0.1 --port 8810 &
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8810/api/v1/status > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8810/api/v1/status > /dev/null
+          SKENALOKA_TEST_ENGINEERING=1 npm --prefix apps/web run test:e2e
+      - name: Check static demo in isolation
+        run: |
+          python -m http.server 4175 --bind 127.0.0.1 --directory apps/web/dist-demo &
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:4175/ > /dev/null; then break; fi
+            sleep 1
+          done
+          SKENALOKA_TEST_ENGINEERING=0 SKENALOKA_E2E_BASE_URL=http://127.0.0.1:4175 npm --prefix apps/web run test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skenaloka-public-demo
+          path: apps/web/dist-demo/
+          if-no-files-found: error

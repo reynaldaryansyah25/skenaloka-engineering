@@ -1,0 +1,10 @@
+{
+  "scenario_id": "baseline-wave-33871",
+  "wave_number": "33871",
+  "picker_count": 1,
+  "picker_id": "picker-1",
+  "strategy": "source_order",
+  "cart_capacity_units": 24,
+  "walking_speed_source_units_per_s": 10,
+  "pick_time_s_per_unit": 2
+}

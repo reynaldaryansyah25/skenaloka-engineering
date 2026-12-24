@@ -1,0 +1,127 @@
+{
+  "dataset": {
+    "title": "Order Picking Dataset from a Warehouse of a Footwear Manufacturing Company",
+    "author": "Rodrigo Furlan de Assis",
+    "publisher": "Mendeley Data",
+    "version": 1,
+    "published_date": "2024-12-24",
+    "doi": "10.17632/pf2w725pw3.1",
+    "url": "https://data.mendeley.com/datasets/pf2w725pw3/1",
+    "article_doi": "10.1016/j.dib.2025.111837",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "sample": {
+    "id": "wave_33871",
+    "path": "data/sample/wave_33871",
+    "wave_number": "33871",
+    "zone": {
+      "location_prefix": "M-",
+      "level": 1,
+      "x_exclusive_minimum": 403,
+      "navigation_labels": [
+        "CC-08",
+        "CC-09",
+        "CC-10",
+        "CC-11",
+        "CC-12",
+        "CC-13",
+        "RC-13"
+      ]
+    },
+    "stock_policy": "random_storage",
+    "stock_scope": "wave_pick_locations",
+    "changes_from_source": "Pemilihan baris. Header, pemisah kolom, nilai, urutan, dan akhir baris sumber dipertahankan."
+  },
+  "files": [
+    {
+      "path": "data/sample/wave_33871/Product.csv",
+      "role": "Master referensi untuk SKU dalam wave",
+      "delimiter": ";",
+      "encoding": "UTF-8",
+      "row_count": 1,
+      "sha256": "9ddde99cbc599565745620cee6149ac160c799880a1c6a66b7de802925c77088",
+      "source_file": "Product.csv",
+      "source_row_count": 208,
+      "source_sha256": "416527e5260c17003177e1389fd48042d9790be9ef9cabe4c6c07e583e01eb2f"
+    },
+    {
+      "path": "data/sample/wave_33871/Customer_Order.csv",
+      "role": "Baris permintaan wave",
+      "delimiter": ";",
+      "encoding": "UTF-8",
+      "row_count": 4,
+      "sha256": "4033383962b4a6437f5380d489b46d5336b4e16e6bcc3b6c056401b733de3d41",
+      "source_file": "Customer_Order.csv",
+      "source_row_count": 122370,
+      "source_sha256": "e28ae8ac9b368b9496b153fafb5af685bd94ba1530ffcb308dfcd5403601f325"
+    },
+    {
+      "path": "data/sample/wave_33871/Picking_Wave.csv",
+      "role": "Tugas picking satu unit per baris, dalam urutan file sumber",
+      "delimiter": ";",
+      "encoding": "UTF-8",
+      "row_count": 24,
+      "sha256": "d0e7f2793aeab206068a2d7b3cea201b6dcd1c96af10f10ab6028acfaa203908",
+      "source_file": "Picking_Wave.csv",
+      "source_row_count": 215192,
+      "source_sha256": "4065a8a94f68c402ef4543245373ac91f6835ecdf34a1e4674cb6981b394b88c"
+    },
+    {
+      "path": "data/sample/wave_33871/Storage_Location.csv",
+      "role": "Geometri slot zona MVP",
+      "delimiter": ",",
+      "encoding": "UTF-8",
+      "row_count": 30,
+      "sha256": "1011cc0a99ee6a15db43c1294e9793778a9b7b685af75beecfb445cd2ac5c2d3",
+      "source_file": "Storage_Location.csv",
+      "source_row_count": 2292,
+      "source_sha256": "2895d9da16b4d63e85a17bfe050cc77b72d5654298072d6fa3b1732b1c1d6cc3"
+    },
+    {
+      "path": "data/sample/wave_33871/Support_Points_Navigation.csv",
+      "role": "Titik koridor yang dipilih untuk akses zona",
+      "delimiter": ";",
+      "encoding": "UTF-8",
+      "row_count": 7,
+      "sha256": "82e866cceaff418e9ec6151a2feb0d16bb8a4f908c6b12afa6b71aecaf2783b8",
+      "source_file": "Support_Points_Navigation.csv",
+      "source_row_count": 44,
+      "source_sha256": "848dd2bafd5cce8506555e5fc83369eb985cb446edd84d3fa259f19be449c479"
+    },
+    {
+      "path": "data/sample/wave_33871/Random_Storage.csv",
+      "role": "Konfigurasi stok awal untuk empat lokasi picking",
+      "delimiter": ",",
+      "encoding": "UTF-8",
+      "row_count": 4,
+      "sha256": "bd1a1c317db84c2f62a947a749a00542d1cfe1b7077c9b60166458c725933732",
+      "source_file": "Random_Storage.csv",
+      "source_row_count": 2292,
+      "source_sha256": "c9c2eb25ff24f3fdc7f47c02cb44de7702c0416b2a309b754a939c4ae100a0b0"
+    }
+  ],
+  "daily_observations": {
+    "path": "data/sample/daily_order_observations.csv",
+    "source_file": "Customer_Order.csv",
+    "source_sha256": "e28ae8ac9b368b9496b153fafb5af685bd94ba1530ffcb308dfcd5403601f325",
+    "sha256": "6b20569754af076aa6394adac006b7506c80b1c9f79895233d5fb2f957e9b1e9",
+    "aggregation": "Jumlah unit pesanan per tanggal creationDate yang tercatat.",
+    "observed_days": 178,
+    "missing_days": 110,
+    "calendar_verified": false
+  },
+  "verified_totals": {
+    "order_count": 1,
+    "distinct_skus": 4,
+    "picking_locations": 4,
+    "ordered_units": 24,
+    "units_to_pick": 24,
+    "units_to_pick_by_location": {
+      "M-07-13": 7,
+      "M-06-13": 3,
+      "M-06-12": 8,
+      "M-06-11": 6
+    }
+  }
+}
