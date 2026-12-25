@@ -21,26 +21,57 @@ jobs:
         working-directory: apps/web
       - run: npm test && npm run build && npm run build:demo
         working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skenaloka-public-demo
+          path: apps/web/dist-demo/
+          if-no-files-found: error
+
+  browser:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [engineering, static]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - if: matrix.mode == 'engineering'
+        run: python -m pip install -c infrastructure/constraints.txt -e '.[test]'
+      - if: matrix.mode == 'static'
+        uses: actions/download-artifact@v4
+        with:
+          name: skenaloka-public-demo
+          path: apps/web/dist-demo/
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
-      - run: |
+      - name: Check engineering with a private database
+        if: matrix.mode == 'engineering'
+        run: |
           SKENALOKA_DB="$RUNNER_TEMP/engineering.sqlite3" python -m uvicorn --factory skenaloka_warehouse.api.main:create_app --host 127.0.0.1 --port 8810 &
           for attempt in {1..30}; do
             if curl --fail --silent http://127.0.0.1:8810/api/v1/status > /dev/null; then break; fi
             sleep 1
           done
           curl --fail --silent http://127.0.0.1:8810/api/v1/status > /dev/null
-          SKENALOKA_TEST_ENGINEERING=1 npm --prefix apps/web run test:e2e
+          SKENALOKA_TEST_ENGINEERING=1 npm --prefix apps/web run test:e2e -- --shard=${{ matrix.shard }}/2
       - name: Check static demo in isolation
+        if: matrix.mode == 'static'
         run: |
           python -m http.server 4175 --bind 127.0.0.1 --directory apps/web/dist-demo &
           for attempt in {1..20}; do
             if curl --fail --silent http://127.0.0.1:4175/ > /dev/null; then break; fi
             sleep 1
           done
-          SKENALOKA_TEST_ENGINEERING=0 SKENALOKA_E2E_BASE_URL=http://127.0.0.1:4175 npm --prefix apps/web run test:e2e
-      - uses: actions/upload-artifact@v4
-        with:
-          name: skenaloka-public-demo
-          path: apps/web/dist-demo/
-          if-no-files-found: error
+          SKENALOKA_TEST_ENGINEERING=0 SKENALOKA_E2E_BASE_URL=http://127.0.0.1:4175 npm --prefix apps/web run test:e2e -- --shard=${{ matrix.shard }}/2
