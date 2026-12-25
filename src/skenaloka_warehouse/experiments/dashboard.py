@@ -6,8 +6,10 @@ from collections import Counter
 from pathlib import Path
 
 from ..application.shifts import experiment_options, trial
+from ..agent.order_study import reference
 from ..contracts.shift import ShiftRequest
 from ..data.catalog import catalog
+from ..data.quality import location_review
 from ..simulation.shift import simulate
 
 
@@ -32,7 +34,7 @@ def catalog_metrics() -> dict:
     audit = data["audit"]
     return {
         "source": audit["source"], "waves": audit["waves"], "statuses": audit["statuses"],
-        "quality": {"orders": audit["orders"], "invalid": audit["invalid_orders"],
+        "quality": {"rc": location_review(data), "orders": audit["orders"], "invalid": audit["invalid_orders"],
                     "unmapped": sorted(audit["missing_locations"].items(), key=lambda r: -r[1])},
         "missingRows": audit["missing_rows"], "withoutPicks": audit["without_picks"],
         "months": sorted(monthly.items()), "blocks": sorted(blocks.items()),
@@ -65,8 +67,7 @@ def publish_dashboard(directory: Path) -> None:
         (directory / f"{name}.json").write_text(replay.model_dump_json() + "\n", encoding="utf-8")
     from ..agent.investigation import proposals
     from ..optimization.policies import rank
-    case = ShiftRequest(waves=["33171","33172"], strategy="two_opt", release_interval_s=0, cart_capacity_units=8,
-                        stock_policy="alternate", outbound_enabled=True, second_staging=True, packing_stop_s=400)
+    case = reference().model_copy(update={"transfer_mode":"manual"})
     gallery = {}
     for name, scenario in (
         ("consolidation", ShiftRequest(waves=["43016","43015"], stock_policy="alternate", strategy="two_opt",
@@ -96,7 +97,23 @@ def publish_dashboard(directory: Path) -> None:
     stock = simulate(ShiftRequest(waves=ready, picker_count=10, release_interval_s=300,
                                   break_after_s=14400, stock_policy="backlog", aisle_capacity=2,
                                   strategy="source_order"), run_id="demo-stock").summary
-    result = {"gallery": gallery, "catalog": catalog_metrics(), "trials": trials,
+    from ..ml.forecast import evaluate_forecast
+    from ..optimization.sensitivity import sensitivity
+    report = evaluate_forecast(Path("data/sample/daily_order_observations.csv"))
+    supply = []
+    for key, policy in [("shortfall","backlog"), ("redistribute","alternate"), ("replenish","replenish")]:
+        scenario = ShiftRequest(waves=sorted(catalog()["order_totals"]["92489"]), stock_policy=policy,
+                                strategy="two_opt", outbound_enabled=True)
+        replay = simulate(scenario, run_id="demo-"+key)
+        (directory / f"{key}.json").write_text(replay.model_dump_json()+"\n", encoding="utf-8")
+        order = next(o for o in replay.summary.report.flow.orders if o.id == "92489")
+        supply.append(dict(key=key, order=order.model_dump(),
+                           added=sum(x.quantity for x in replay.summary.report.provisioned)))
+    investigation = [{"result": trial(run).model_dump(), "on_time":run.summary.report.operations.shipped_at_cutoff,
+                      "allocations":[a.model_dump() for a in run.summary.report.allocations]}
+                     for run in candidates]
+    result = {"sensitivity": sensitivity(case).model_dump(), "supply": supply,
+              "forecast":report.model_dump(mode="json"), "investigation":investigation, "gallery": gallery, "catalog": catalog_metrics(), "trials": trials,
               "stock": {"waves": len(ready), "ordered": stock.kpis.ordered_units,
                         "delivered": stock.kpis.delivered_units, "backlog": stock.kpis.backlog_units}}
     (directory / "dashboard.json").write_text(

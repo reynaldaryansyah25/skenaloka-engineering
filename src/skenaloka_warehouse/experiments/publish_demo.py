@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from ..contracts.replay import ReplayBundle
 from ..contracts.shift import ShiftReplay
 from .dashboard import publish_dashboard
+from .publish_intelligence import publish_intelligence, publish_diagnoses
 from ..data.loader import load_snapshot
 from ..simulation.engine import BaselineScenario
 from .replay import compare_runs, make_replay
@@ -34,11 +35,19 @@ def main() -> None:
     args = parser.parse_args()
     publish_demo(args.source, args.scenarios, args.output)
     (args.output.parent / "pilot.csv").write_bytes(Path("data/sample/pilot.csv").read_bytes())
+    (args.output.parent / "wms-synthetic.csv").write_bytes(Path("data/sample/wms-synthetic.csv").read_bytes())
     publish_dashboard(args.output.parent)
+    publish_intelligence(args.output.parent)
+    publish_diagnoses(args.output.parent)
     from ..data.catalog import catalog
     from ..navigation.facility import Facility
     Path("apps/web/src/engine/scene/network.json").write_text(
         json.dumps(Facility(catalog()).corridors,sort_keys=True)+"\n", encoding="utf-8")
+    export_contracts(args.source)
+
+
+def export_contracts(source: Path = Path("data/sample/wave_33871")) -> None:
+    """Build the compatibility fixtures against an isolated store."""
     Path("contracts/v1/shift.schema.json").write_text(
         json.dumps(ShiftReplay.model_json_schema(mode="serialization"), indent=2) + "\n", encoding="utf-8")
     schema = ReplayBundle.model_json_schema(mode="serialization")
@@ -47,7 +56,7 @@ def main() -> None:
     }, indent=2) + "\n", encoding="utf-8")
     from ..api.main import create_app
     with TemporaryDirectory() as temp:
-        api = create_app(source=args.source, database=Path(temp) / "schema.sqlite3")
+        api = create_app(source=source, database=Path(temp) / "schema.sqlite3")
         Path("contracts/openapi.json").write_text(
             json.dumps(api.openapi(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
