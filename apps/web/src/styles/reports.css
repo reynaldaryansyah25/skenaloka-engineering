@@ -1,0 +1,102 @@
+.result-lead,.study-picker{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.result-lead h2{font-size:clamp(1.3rem,2vw,1.75rem);margin:5px 0 8px}
+.result-lead p,.order-dialog p,.showcase p{color:var(--muted);font-size:.95rem;line-height:1.6}
+.result-lead .exception,.order-table .exception,.order-dialog .alert{color:var(--warning)}
+.order-table{max-height:400px;overflow:auto;margin:18px 0 4px}
+.order-table table{width:100%;border-collapse:collapse;text-align:left;font-size:.95rem}
+.order-table tr{border-bottom:1px solid var(--line)}
+.order-table th,.order-table td{padding:6px 12px}
+.order-table th{font-weight:550}
+.order-table thead{position:sticky;top:0;background:var(--panel);color:var(--muted);font-size:.85rem}
+.order-table :is(td,th):nth-child(2){text-align:right;padding-right:7vw}
+.order-table .exception{background:#ffcb850c}
+.order-table .text-btn{margin:0}
+.order-dialog{margin:auto;width:min(460px,94vw);max-height:85dvh;border:1px solid var(--line);padding:24px;border-radius:14px;background:var(--panel);color:var(--ink)}
+.order-dialog::backdrop{background:#030e1baf}
+.order-dialog .balance-line{padding:8px 0;border-bottom:1px solid var(--line);font-size:.94rem}
+.order-dialog .card-heading{margin-bottom:14px}
+.study-picker{justify-content:start;font-size:.95rem;color:var(--muted)}
+.study-picker select{background:var(--control);border-radius:8px;color:white;padding:10px 14px;min-height:44px}
+.case-link{padding:22px;display:flex;flex-direction:column;align-items:stretch;background:var(--panel);border-radius:var(--radius);border:1px solid transparent;gap:8px}
+.case-link:first-child{background:linear-gradient(112deg,#164051,#122639);border-color:#30707b}
+.case-link:hover{background:#173548;border-color:#408190}
+.case-link small{color:var(--muted);font-size:.87rem}
+.case-link:first-child small{color:var(--accent)}
+.show-grid .case-link strong{font-size:1.19rem;margin:0}
+.case-link p{flex:1}
+@media(min-width:921px){
+ .show-grid .case-link:first-child{grid-column:span 2}
+ .show-grid .case-link:first-child strong{font-size:1.65rem}
+}
+@media(max-width:620px){
+ .order-table :is(td,th),.order-table :is(td,th):nth-child(2){font-size:.83rem;padding:5px 3px}
+ .order-table :is(td,th):nth-child(2){padding-right:10px}
+ .order-table thead th:first-child,.order-table thead th:nth-child(2){width:24%;overflow-wrap:anywhere}
+ .order-table :is(th,td){overflow-wrap:anywhere}
+ .order-table table{table-layout:fixed}
+ .order-table th:last-child{width:54px}
+ .order-table .text-btn{padding:0;min-width:44px}
+ .case-link{padding:17px}
+}
+
+.run-link{position:absolute;z-index:9;top:calc(var(--header) + var(--edge) + 117px);left:var(--edge);font-size:.87rem;padding:12px;color:var(--muted)}
+.run-link strong{color:var(--accent)}
+.studio .section-step,.review strong,.review h3{font-size:1.03rem;color:var(--ink);font-weight:620}
+.studio .section-step{margin-top:14px;padding-top:16px;border-top:1px solid var(--line)}
+.studio .section-step:first-child{margin-top:0;border:0}
+.studio .panel{width:auto}
+.studio .engineering-panel .scenario-form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.studio .engineering-panel .scenario-form label{display:grid;gap:6px}
+.studio .engineering-panel .scenario-form :is(input,select){min-width:0;width:100%}
+.review{background:#0c1d2c;border-left:3px solid var(--accent);padding:16px 20px;border-radius:6px;margin-block:12px}
+.review p{color:var(--muted);line-height:1.6;margin:6px 0 0}
+.studio .review p{margin:6px 0 0}
+.studio :is(.shift-lab,.engineering-panel) .library{margin-top:22px}
+.studio .panel-tabs{display:flex;flex-wrap:wrap}
+.studio .shift-lab .chips button{min-height:38px}
+@media(max-width:820px){
+  .run-link{max-width:calc(100vw - 2 * var(--edge));text-align:left;font-size:12px}
+  .studio .form-grid label{min-width:0}
+}
+
+.workspace .row-actions,.workspace .manage-history{padding:0;margin:0;border:none}
+.workspace .manage-history summary{justify-content:flex-start;width:max-content}
+.workspace .row-actions summary{font-size:.88rem;gap:12px}
+.library .op-actions{display:flex;flex-wrap:wrap;gap:6px}
+.library .op-actions button{display:inline-flex;align-items:center;gap:6px;padding:9px 12px;min-height:38px}
+.library .op-actions button:last-child{color:#ffb6b0}
+.library .row-actions[open]{grid-column:2/-1}
+.studio .library .row-actions[open] summary{justify-content:start}
+.library .row-actions .op-actions{padding-bottom:8px}
+.data-note{padding:14px;background:#ffcb850c;color:var(--warning);border-radius:8px;margin-bottom:14px}
+.context-summary{overflow-wrap:anywhere}
+@media(max-width:820px){
+ .library .row-actions{grid-column:2}
+ .library .op-actions button,.op-entry{min-height:44px}
+ .studio .library .op-actions button{font-size:.89rem}
+ .study-tabs{flex-wrap:wrap}
+}
+
+.studio .shift-lab fieldset .chips.presets{max-height:none}
+.studio .shift-lab .chips button,.studio .selection-heading button,.studio .panel-tabs button{min-height:40px}
+.workspace .compare-row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto}
+@media(max-width:820px){
+  .workspace .compare-row{grid-template-columns:1fr auto}
+  .studio .shift-lab .chips button,.studio .selection-heading button,.studio .panel-tabs button{min-height:44px}
+  .studio .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio .shift-lab input[type=checkbox],.library input[type=checkbox]{width:19px;height:19px;flex:none}
+}
+
+.case-link:first-child{position:relative;isolation:isolate;overflow:hidden}
+.case-link:first-child img{position:absolute;z-index:-1;right:0;top:0;width:51%;height:100%;object-fit:cover;mask-image:linear-gradient(90deg,transparent 0%,#000 40%)}
+.case-link:first-child>:not(img){max-width:57%}
+@media(max-width:920px){
+ .case-link:first-child{grid-column:1/-1}
+}
+@media(max-width:590px){
+ .case-link:first-child{min-height:206px}
+ .case-link:first-child img{width:48%;object-position:49% 50%}
+ .case-link:first-child>:not(img){max-width:61%}
+ .show-grid .delta{line-height:1.6}
+ .case-link:first-child p{font-size:.9rem}
+}
