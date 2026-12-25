@@ -127,7 +127,8 @@
         "reason": {
           "enum": [
             "stock",
-            "access"
+            "access",
+            "replenishment"
           ],
           "title": "Reason",
           "type": "string"
@@ -656,6 +657,13 @@
     },
     "Order": {
       "properties": {
+        "unfilled": {
+          "items": {
+            "$ref": "#/$defs/UnfilledLine"
+          },
+          "title": "Unfilled",
+          "type": "array"
+        },
         "id": {
           "title": "Id",
           "type": "string"
@@ -971,6 +979,41 @@
       "title": "PickStarted",
       "type": "object"
     },
+    "PickingProof": {
+      "properties": {
+        "number": {
+          "title": "Number",
+          "type": "string"
+        },
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "dataset_sha256": {
+          "title": "Dataset Sha256",
+          "type": "string"
+        },
+        "estimated_s": {
+          "exclusiveMinimum": 0,
+          "title": "Estimated S",
+          "type": "number"
+        },
+        "absolute_error_s": {
+          "minimum": 0,
+          "title": "Absolute Error S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "number",
+        "model",
+        "dataset_sha256",
+        "estimated_s",
+        "absolute_error_s"
+      ],
+      "title": "PickingProof",
+      "type": "object"
+    },
     "PilotLine": {
       "additionalProperties": false,
       "properties": {
@@ -1018,8 +1061,58 @@
       "title": "PilotLine",
       "type": "object"
     },
+    "Provenance": {
+      "properties": {
+        "engine": {
+          "title": "Engine",
+          "type": "string"
+        },
+        "catalog_sha256": {
+          "title": "Catalog Sha256",
+          "type": "string"
+        },
+        "input_sha256": {
+          "title": "Input Sha256",
+          "type": "string"
+        },
+        "output_sha256": {
+          "title": "Output Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "catalog_sha256",
+        "input_sha256",
+        "output_sha256"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
     "Report": {
       "properties": {
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "picking_proof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PickingProof"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "operations": {
           "anyOf": [
             {
@@ -1253,7 +1346,8 @@
             "strict",
             "provision",
             "backlog",
-            "alternate"
+            "alternate",
+            "replenish"
           ],
           "title": "Stock Policy",
           "type": "string"
@@ -1328,6 +1422,13 @@
           "title": "Break After S",
           "type": "integer"
         },
+        "break_stagger_s": {
+          "default": 0,
+          "maximum": 7200,
+          "minimum": 0,
+          "title": "Break Stagger S",
+          "type": "integer"
+        },
         "break_duration_s": {
           "default": 900,
           "maximum": 7200,
@@ -1380,6 +1481,11 @@
         "second_staging": {
           "default": false,
           "title": "Second Staging",
+          "type": "boolean"
+        },
+        "adaptive_staging": {
+          "default": false,
+          "title": "Adaptive Staging",
           "type": "boolean"
         },
         "stagger_s": {
@@ -1630,6 +1736,35 @@
         "quantity"
       ],
       "title": "StockRecord",
+      "type": "object"
+    },
+    "UnfilledLine": {
+      "properties": {
+        "wave": {
+          "title": "Wave",
+          "type": "string"
+        },
+        "reference": {
+          "title": "Reference",
+          "type": "string"
+        },
+        "size": {
+          "title": "Size",
+          "type": "string"
+        },
+        "units": {
+          "exclusiveMinimum": 0,
+          "title": "Units",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "wave",
+        "reference",
+        "size",
+        "units"
+      ],
+      "title": "UnfilledLine",
       "type": "object"
     },
     "WaveReport": {

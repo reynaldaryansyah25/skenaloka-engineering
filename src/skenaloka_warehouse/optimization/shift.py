@@ -10,7 +10,7 @@ Task = tuple[Key, int]
 def slot_plan(demand: Counter, floor: Facility) -> dict[str, str]:
     """Rearrange complete bins on the same level, within the requested footprint."""
     frequency = Counter()
-    for (loc, ref, size), qty in demand.items():
+    for (loc, _, _), qty in demand.items():
         if loc in floor.available:
             frequency[loc] += qty
     moves = {}
@@ -19,21 +19,21 @@ def slot_plan(demand: Counter, floor: Facility) -> dict[str, str]:
         by_volume = sorted(current, key=lambda k: -frequency[k])
         nearest = sorted(current, key=lambda k: floor.cost(STAGING, floor.access[k]) +
                          floor.cost(floor.access[k], STAGING))
-        moves.update({a: b for a, b in zip(by_volume, nearest) if a != b})
+        moves.update({a: b for a, b in zip(by_volume, nearest, strict=True) if a != b})
     return moves
 
 
-def ordered(tasks: list[Task], strategy: str, floor: Facility) -> list[Task]:
+def ordered(tasks: list[Task], strategy: str, floor: Facility, origin: str = STAGING) -> list[Task]:
     def node(task):
         return floor.access[task[0][0]]
 
     if strategy == "source_order":
         return tasks
     if strategy == "farthest_first":
-        return sorted(tasks, key=lambda t: -floor.cost(STAGING, node(t)))
+        return sorted(tasks, key=lambda t: -floor.cost(origin, node(t)))
     remaining = list(tasks)
     route = []
-    here = STAGING
+    here = origin
     while remaining:
         best = min(remaining, key=lambda t: floor.cost(here, node(t)))
         remaining.remove(best)
@@ -43,7 +43,7 @@ def ordered(tasks: list[Task], strategy: str, floor: Facility) -> list[Task]:
         return route
 
     # Evaluate only changed edges. Keep all internal reversals for directed lanes.
-    nodes = [STAGING, *map(node, route), STAGING]
+    nodes = [origin, *map(node, route), origin]
     cost = floor.cost
     for _ in range(5):
         improved = False

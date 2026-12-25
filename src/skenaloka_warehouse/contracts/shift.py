@@ -28,7 +28,7 @@ class ShiftRequest(RequestModel):
     cart_capacity_units: int = Field(default=24, ge=1, le=200)
     strategy: Literal["source_order", "farthest_first", "nearest", "two_opt"] = "source_order"
     dispatch: Literal["batch", "balanced"] = "batch"
-    stock_policy: Literal["strict", "provision", "backlog", "alternate"] = "strict"
+    stock_policy: Literal["strict", "provision", "backlog", "alternate", "replenish"] = "strict"
     walking_speed_source_units_per_s: float = Field(default=10, ge=0.1, le=1000)
     pick_time_s_per_unit: float = Field(default=2, ge=0.1, le=120)
     release_interval_s: int = Field(default=30, ge=0, le=3600)
@@ -39,6 +39,7 @@ class ShiftRequest(RequestModel):
     lift_count: int = Field(default=1, ge=0, le=12)
     lift_time_s: int = Field(default=15, ge=1, le=600)
     break_after_s: int = Field(default=0, ge=0, le=86400)
+    break_stagger_s: int = Field(default=0, ge=0, le=7200)
     break_duration_s: int = Field(default=900, ge=1, le=7200)
     closed: list[str] = Field(default_factory=list, max_length=27)
     outbound: list[str] = Field(default_factory=list, max_length=27)
@@ -47,6 +48,7 @@ class ShiftRequest(RequestModel):
     outbound_enabled: bool = False
     active_wave_limit: int = Field(default=0, ge=0, le=100)
     second_staging: bool = False
+    adaptive_staging: bool = False
     stagger_s: int = Field(default=0, ge=0, le=3600)
     packing_stop_s: int = Field(default=0, ge=0, le=86400)
     packing_resume_after_s: int = Field(default=0, ge=0, le=86400)
@@ -65,18 +67,20 @@ class ShiftRequest(RequestModel):
     def check_waves(self):
         if len(set(self.waves)) != len(self.waves) or set(self.priority) - set(self.waves):
             raise ValueError("Nomor wave harus unik dan prioritas harus berasal dari daftar wave.")
+        if self.adaptive_staging and not self.second_staging:
+            raise ValueError("Pemilihan staging adaptif memerlukan dua staging.")
         if self.second_staging and self.picker_count < 2:
             raise ValueError("Dua staging memerlukan minimal dua picker.")
         if (self.transfer_mode == "agv" or self.packing_resume_after_s) and not self.outbound_enabled:
             raise ValueError("Aktifkan pengiriman untuk menguji AGV atau gangguan packing.")
-        if self.slotting and self.stock_policy == "alternate":
+        if self.slotting and self.stock_policy in ("alternate", "replenish"):
             raise ValueError("Uji relokasi rak dan pencarian stok alternatif secara terpisah.")
         if self.pilot and set(self.waves) != {row.wave for row in self.pilot}:
             raise ValueError("Daftar wave harus sama dengan impor pilot.")
         return self
 
 
-Policy = Literal["storage", "release", "staging", "schedule", "disruption", "transfer"]
+Policy = Literal["storage", "release", "staging", "adaptive", "schedule", "disruption", "transfer"]
 
 
 class ActivityData(BaseModel):
@@ -129,10 +133,27 @@ class Allocation(BaseModel):
     reference: str
     size: str
     units: int
-    reason: Literal["stock", "access"]
+    reason: Literal["stock", "access", "replenishment"]
+
+
+class PickingProof(BaseModel):
+    number: str
+    model: str
+    dataset_sha256: str
+    estimated_s: float = Field(gt=0)
+    absolute_error_s: float = Field(ge=0)
+
+
+class Provenance(BaseModel):
+    engine: str
+    catalog_sha256: str
+    input_sha256: str
+    output_sha256: str
 
 
 class Report(BaseModel):
+    provenance: Provenance | None = Field(default=None, exclude_if=lambda value: value is None)
+    picking_proof: PickingProof | None = Field(default=None, exclude_if=lambda value: value is None)
     operations: Operations | None = None
     variant: str = ""
     parent_id: str | None = None

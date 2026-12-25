@@ -7,7 +7,7 @@ from ..simulation.engine import SimulationError
 def variants(req: ShiftRequest, policy: Policy):
     if policy in ("transfer", "disruption") and not req.outbound_enabled:
         raise SimulationError("Aktifkan pengiriman untuk membandingkan proses hilir.")
-    if policy in ("staging", "schedule") and req.picker_count < 2:
+    if policy in ("staging", "adaptive", "schedule") and req.picker_count < 2:
         raise SimulationError("Perbandingan ini memerlukan minimal dua picker.")
     if policy == "release" and len(req.waves) < 2:
         raise SimulationError("Pilih minimal dua wave untuk membandingkan rilis.")
@@ -15,13 +15,19 @@ def variants(req: ShiftRequest, policy: Policy):
     stagger = req.stagger_s or 60
     downtime = req.packing_resume_after_s or 300
     storage = (("Rak awal", dict(stock_policy="backlog")), ("Rak alternatif", dict(stock_policy="alternate"))) \
-        if req.stock_policy == "alternate" else (("Posisi awal", dict(slotting=False)),
+        if req.stock_policy in ("alternate", "replenish") else (("Posisi awal", dict(slotting=False)),
                                                  ("Relokasi per volume", dict(slotting=True)))
+    if req.stock_policy == "replenish":
+        storage = (("Rak alternatif", dict(stock_policy="alternate")),
+                   ("Tambahan sebelum shift", dict(stock_policy="replenish")))
     policies = {
         "storage": storage,
         "release": (("Rilis terjadwal", dict(active_wave_limit=0)),
                     (f"Maks. {limit} wave aktif", dict(active_wave_limit=limit))),
-        "staging": (("CC-08", dict(second_staging=False)), ("CC-08 + CC-13", dict(second_staging=True))),
+        "staging": (("CC-08", dict(second_staging=False, adaptive_staging=False)),
+                    ("CC-08 + CC-13", dict(second_staging=True, adaptive_staging=False))),
+        "adaptive": (("Staging tetap", dict(second_staging=True, adaptive_staging=False)),
+                     ("Staging adaptif", dict(second_staging=True, adaptive_staging=True))),
         "schedule": (("Mulai serentak", dict(stagger_s=0)), (f"Selang {stagger} s", dict(stagger_s=stagger))),
         "disruption": (("Tanpa gangguan", dict(packing_resume_after_s=0)),
                        (f"Packing berhenti {downtime} s", dict(packing_resume_after_s=downtime))),

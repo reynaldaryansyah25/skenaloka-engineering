@@ -14,6 +14,7 @@ from ..contracts.shift import Report, ResourceStats, ShiftEvent, ShiftReplay, Sh
 from ..data.catalog import catalog
 from ..data.shift import schedule
 from ..navigation.facility import STAGING, Facility
+from ..optimization.shift import ordered as order_route
 
 EVENT = TypeAdapter(ShiftEvent)
 
@@ -64,11 +65,30 @@ def simulate(req: ShiftRequest, run_id: str | None = None) -> ShiftReplay:
             for _, priority, index, number, trip in parts:
                 yield queue.put((priority, index, number, trip))
 
-    def worker(name):
+    unassigned = len(jobs)
+    approaches = Counter()
+
+    def staging_lane(node):
+        return "Staging" if node == STAGING else "Staging " + node
+
+    def destination(current, previous):
+        # Greedy estimate at the last pick. Count carts already heading to the
+        # station, waiting there or being unloaded. Actual waits remain SimPy events.
+        def estimate(node):
+            dock = resources[staging_lane(node)]
+            load = approaches[node] + dock.count + len(dock.queue)
+            service = (load // dock.capacity) * req.unload_s
+            return floor.cost(current, node) / req.walking_speed_source_units_per_s + service
+        return min([previous, "CC-13" if previous == STAGING else STAGING], key=estimate)
+
+    def worker(name, index):
+        nonlocal unassigned
+        due = req.break_after_s + index * req.break_stagger_s
+        number = "SHIFT"
         metrics = workers[name]
-        rest_taken = False
+        rest_taken = not req.break_after_s
         current = metrics.home
-        staging = "Staging" if current == STAGING else "Staging " + current
+        base = current
         if metrics.available_s:
             yield env.timeout(metrics.available_s)
         held, ticket = None, None
@@ -76,7 +96,7 @@ def simulate(req: ShiftRequest, run_id: str | None = None) -> ShiftReplay:
         def emit(event_type, **payload):
             if event_type not in ("MOVE_STARTED", "MOVE_COMPLETED", "PICK_STARTED", "PICK_COMPLETED"):
                 payload["wave_number"] = number
-                payload["staging_node_id"] = metrics.home
+                payload["staging_node_id"] = base
             events.append(EVENT.validate_python(dict(schema_version="1.0", event_type=event_type,
                 run_id=run_id, sequence=len(events)+1, entity_id=name, sim_time_s=env.now, payload=payload)))
 
@@ -128,16 +148,32 @@ def simulate(req: ShiftRequest, run_id: str | None = None) -> ShiftReplay:
                 if "@" not in current:
                     leave()
 
-        while True:
-            _, _, number, tasks = yield queue.get()
-            if req.break_after_s and not rest_taken and env.now >= req.break_after_s:
+        while unassigned:
+            # Finish a trip safely. An idle worker takes a scheduled break
+            # without reserving the next job or changing its priority.
+            if not rest_taken and env.now >= due:
                 rest_taken = True
+                number = "SHIFT"
                 emit("BREAK_STARTED", duration_s=req.break_duration_s)
                 yield env.timeout(req.break_duration_s)
                 emit("BREAK_ENDED")
-                # Re-evaluate priority after the break.
-                yield queue.put((number not in req.priority, -1 - int(name.split("-")[1]), number, tasks))
                 continue
+            request = queue.get()
+            if rest_taken:
+                job = yield request
+            else:
+                yield request | env.timeout(due - env.now)
+                if not request.triggered:
+                    request.cancel()
+                    continue
+                job = request.value
+                if env.now >= due:
+                    yield queue.put(job)
+                    continue
+            _, _, number, tasks = job
+            unassigned -= 1
+            if req.adaptive_staging:
+                tasks = order_route(tasks, req.strategy, floor, origin=current)
             load = 0
             emit("TRIP_ASSIGNED", quantity=sum(q for _, q in tasks))
             for key, qty in tasks:
@@ -162,7 +198,12 @@ def simulate(req: ShiftRequest, run_id: str | None = None) -> ShiftReplay:
                 emit("PICK_COMPLETED", **pick, stock_remaining_units=stock[key], cart_load_units=load)
                 if lift is not None:
                     free("Lift", lift)
-            yield from walk(metrics.home, "return_to_staging")
+            if req.adaptive_staging:
+                base = destination(current, base)
+            approaches[base] += 1
+            yield from walk(base, "return_to_staging")
+            approaches[base] -= 1
+            staging = staging_lane(base)
             leave()
             stats[staging].visits += 1
             dock = yield from acquire(staging)
@@ -181,9 +222,14 @@ def simulate(req: ShiftRequest, run_id: str | None = None) -> ShiftReplay:
                 yield slots.put(1)
 
     env.process(release())
-    for worker_id in workers:
-        env.process(worker(worker_id))
+    for index, worker_id in enumerate(workers):
+        env.process(worker(worker_id, index))
     env.run()
+    # Idle workers may still be resting at the last delivery. Only include
+    # observed activity up to that time in the picking trace.
+    finish = max(e.sim_time_s for e in events if e.event_type == "TRIP_DELIVERED")
+    while events[-1].sim_time_s > finish:
+        events.pop()
     if any(pending.values()):
         raise RuntimeError("Masih ada trip yang belum diselesaikan.")
     flow = trace(req, source, events)
@@ -217,4 +263,7 @@ def simulate(req: ShiftRequest, run_id: str | None = None) -> ShiftReplay:
     summary = ShiftSummary(run_id=run_id, wave_number=req.waves[0] if len(req.waves)==1 else f"{len(req.waves)} wave",
                            scenario=req, report=report, event_count=len(events), kpis=kpis,
                            initial_stock=records(initial), final_stock=records(stock))
-    return ShiftReplay(summary=summary, layout=floor.layout({key[0] for key in stock}, visited), events=events)
+    from .verification import verify
+    replay = ShiftReplay(summary=summary, layout=floor.layout({key[0] for key in stock}, visited), events=events)
+    replay.summary.report.provenance = verify(replay)
+    return replay

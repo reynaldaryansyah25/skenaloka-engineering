@@ -42,7 +42,7 @@ class Facility:
         faces = sorted({y for x, y, z in self.locations.values() if z == 1})
         lanes = {y: f"{1 + (i+1)//2:02d}" for i, y in enumerate(faces)}
         stops = defaultdict(set)
-        for loc, (x, y, level) in self.locations.items():
+        for loc, (x, y, _) in self.locations.items():
             lane = lanes[y]
             side = "L" if x < 403 else "R"
             section = f"{side}-{lane}"

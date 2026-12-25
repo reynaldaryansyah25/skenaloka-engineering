@@ -362,6 +362,7 @@
                 "storage",
                 "release",
                 "staging",
+                "adaptive",
                 "schedule",
                 "disruption",
                 "transfer"
@@ -1059,7 +1060,8 @@
             "type": "string",
             "enum": [
               "stock",
-              "access"
+              "access",
+              "replenishment"
             ],
             "title": "Reason"
           }
@@ -2094,6 +2096,13 @@
       },
       "Order": {
         "properties": {
+          "unfilled": {
+            "items": {
+              "$ref": "#/components/schemas/UnfilledLine"
+            },
+            "type": "array",
+            "title": "Unfilled"
+          },
           "id": {
             "type": "string",
             "title": "Id"
@@ -2409,6 +2418,41 @@
         ],
         "title": "PickStarted"
       },
+      "PickingProof": {
+        "properties": {
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "dataset_sha256": {
+            "type": "string",
+            "title": "Dataset Sha256"
+          },
+          "estimated_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Estimated S"
+          },
+          "absolute_error_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Absolute Error S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "model",
+          "dataset_sha256",
+          "estimated_s",
+          "absolute_error_s"
+        ],
+        "title": "PickingProof"
+      },
       "PilotLine": {
         "properties": {
           "wave": {
@@ -2455,6 +2499,34 @@
           "on_hand"
         ],
         "title": "PilotLine"
+      },
+      "Provenance": {
+        "properties": {
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "catalog_sha256": {
+            "type": "string",
+            "title": "Catalog Sha256"
+          },
+          "input_sha256": {
+            "type": "string",
+            "title": "Input Sha256"
+          },
+          "output_sha256": {
+            "type": "string",
+            "title": "Output Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "engine",
+          "catalog_sha256",
+          "input_sha256",
+          "output_sha256"
+        ],
+        "title": "Provenance"
       },
       "Recommendation": {
         "properties": {
@@ -2541,6 +2613,26 @@
       },
       "Report": {
         "properties": {
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picking_proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickingProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "operations": {
             "anyOf": [
               {
@@ -2997,7 +3089,8 @@
               "strict",
               "provision",
               "backlog",
-              "alternate"
+              "alternate",
+              "replenish"
             ],
             "title": "Stock Policy",
             "default": "strict"
@@ -3072,6 +3165,13 @@
             "title": "Break After S",
             "default": 0
           },
+          "break_stagger_s": {
+            "type": "integer",
+            "maximum": 7200.0,
+            "minimum": 0.0,
+            "title": "Break Stagger S",
+            "default": 0
+          },
           "break_duration_s": {
             "type": "integer",
             "maximum": 7200.0,
@@ -3124,6 +3224,11 @@
           "second_staging": {
             "type": "boolean",
             "title": "Second Staging",
+            "default": false
+          },
+          "adaptive_staging": {
+            "type": "boolean",
+            "title": "Adaptive Staging",
             "default": false
           },
           "stagger_s": {
@@ -3492,6 +3597,35 @@
           "backlog"
         ],
         "title": "Trial"
+      },
+      "UnfilledLine": {
+        "properties": {
+          "wave": {
+            "type": "string",
+            "title": "Wave"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wave",
+          "reference",
+          "size",
+          "units"
+        ],
+        "title": "UnfilledLine"
       },
       "ValidationError": {
         "properties": {

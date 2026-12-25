@@ -2,6 +2,7 @@
 import csv
 import io
 from collections import Counter, defaultdict
+from functools import partial
 
 from ..contracts.shift import Allocation, PilotLine, ShiftRequest, WaveReport
 from ..navigation.facility import Facility
@@ -71,7 +72,7 @@ def schedule(req: ShiftRequest, catalog: dict, floor: Facility):
     available = Counter(initial)
     candidates = defaultdict(list)
     changes = []
-    if req.stock_policy == "alternate":
+    if req.stock_policy in ("alternate", "replenish"):
         # Pilot runs are isolated from the warehouse snapshot. Reserve only real, accessible bins.
         for key, qty in (snapshot if req.pilot else catalog["stock"]).items():
             loc, ref, size = key
@@ -86,9 +87,10 @@ def schedule(req: ShiftRequest, catalog: dict, floor: Facility):
         tasks = []
         report = reports[number]
         direct = waves[number].items()
-        if req.stock_policy == "alternate":
+        if req.stock_policy in ("alternate", "replenish"):
             tasks, count = allocate(number, waves[number], floor, req.lift_count, candidates,
-                                    initial, available, changes, report)
+                                    initial, available, changes, report,
+                                    provisioned if req.stock_policy == "replenish" else None)
             blocked += count
             direct = ()
         for original, qty in direct:
@@ -123,7 +125,7 @@ def schedule(req: ShiftRequest, catalog: dict, floor: Facility):
     return initial, provisioned, swaps, reports, trips, blocked, changes
 
 
-def allocate(number, demand, floor, lift_count, candidates, initial, available, changes, report):
+def allocate(number, demand, floor, lift_count, candidates, initial, available, changes, report, refill=None):
     """Reserve requested bins first. For each shortfall pick a nearby matching SKU.
     The detour estimate uses both directions so one-way lanes are respected.
     """
@@ -131,7 +133,7 @@ def allocate(number, demand, floor, lift_count, candidates, initial, available, 
     tasks, missing = Counter(), []
     stops = {STAGING}
     for key, units in demand.items():
-        loc, ref, size = key
+        loc = key[0]
         accessible = loc in floor.available and (floor.locations[loc][2] <= 2 or lift_count)
         reserved = min(units, available[key]) if accessible else 0
         if reserved:
@@ -141,17 +143,28 @@ def allocate(number, demand, floor, lift_count, candidates, initial, available, 
         if reserved < units:
             missing.append((key, units-reserved, "stock" if accessible else "access"))
 
+    def score(key, *, remaining):
+        node = floor.access[key[0]]
+        detour = min(floor.cost(stop, node) + floor.cost(node, stop) for stop in stops)
+        return detour / min(remaining, available[key]), key[0]
+
     blocked = 0
     for (loc, ref, size), need, reason in missing:
-        def score(key):
-            node = floor.access[key[0]]
-            detour = min(floor.cost(stop,node) + floor.cost(node,stop) for stop in stops)
-            return detour / min(need,available[key]), key[0]
-
         while need:
-            choices = [k for k in candidates[ref,size] if available[k] > 0]
-            dest = min(choices,key=score) if choices else None
+            choices = [k for k in candidates[ref, size] if available[k] > 0]
+            dest = min(choices, key=partial(score, remaining=need)) if choices else None
             qty = min(need, available[dest]) if dest else need
+            # Explicit scenario stock, only after exhausting accessible matches.
+            # It cannot open a closed aisle or substitute another SKU.
+            if not dest and reason == "stock" and refill is not None:
+                key = loc, ref, size
+                refill[key] = refill.get(key, 0) + need
+                initial[key] += need
+                tasks[key] += need
+                stops.add(floor.access[loc])
+                changes.append(Allocation(wave=number, original=loc, location=loc,
+                                          reference=ref, size=size, units=need, reason="replenishment"))
+                break
             changes.append(Allocation(wave=number, original=loc, location=dest[0] if dest else None,
                                       reference=ref, size=size, units=qty, reason=reason))
             need -= qty

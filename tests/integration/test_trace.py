@@ -1,4 +1,3 @@
-from collections import Counter
 from skenaloka_warehouse.contracts.shift import ShiftRequest
 from skenaloka_warehouse.simulation.shift import simulate
 

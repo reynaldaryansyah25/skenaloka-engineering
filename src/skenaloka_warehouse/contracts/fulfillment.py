@@ -4,7 +4,15 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class UnfilledLine(BaseModel):
+    wave: str
+    reference: str
+    size: str
+    units: int = Field(gt=0)
+
+
 class Order(BaseModel):
+    unfilled: list[UnfilledLine] = Field(default_factory=list)
     id: str
     required: int
     planned: int
