@@ -1,3 +1,4 @@
+import {HistoryProvider} from '../features/simulation/HistoryActions';
 import { ArrowDownToLine, Box, ChartColumn, ClipboardList, Layers3, Scan, LocateFixed } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { replayAt } from '../engine/playback/replay';
@@ -245,7 +246,12 @@ export default function App() {
       stationFocus={auto&&journey&&!preview ? journey.now??(!journey.next&&!journey.back&&!journey.active?journey.last:undefined) : undefined} time={playback.time} view={preview?previewView:view} selected={selectedNode}
       pickerId={following} expanded={expanded} layer={preview?'route':layer} labels={labels&&!preview} preview={preview}/>
   </Suspense>;
-  return <main className={`workspace ${warehouse?'warehouse':'analytics'} ${focus?'focused':''} ${expanded?'expanded':''} ${studio?'studio':''}`}>
+  function archived(ids?:string[]){
+    if(!liveReplay||(ids&&!ids.includes(liveReplay.summary.run_id)))return;
+    setLiveReplay(null);
+    if(!engineering)return;
+  }
+  return <HistoryProvider onArchive={archived}><main className={`workspace ${warehouse?'warehouse':'analytics'} ${focus?'focused':''} ${expanded?'expanded':''} ${studio?'studio':''}`}>
     {!expanded&&<Navigation page={page} api={apiEnabled} engineering={engineering} menu={modeMenu} open={setModeMenu}
       changeMode={switchMode} navigate={navigate} assistant={assistant} settings={()=>showPanel(panel==='settings'?null:'settings')}
       info={warehouse?()=>{if(mobilePanel)close();else setMobilePanel(true)}:undefined}/>}
@@ -403,5 +409,5 @@ export default function App() {
     {warehouse&&<Playback bundle={bundle} playback={playback} view={view} layer={layer} expanded={expanded} onView={changeCamera}
       onLayer={next => showPanel(next === 'route' ? null : next === 'stock' ? 'stock' : 'events')}
       onExpand={() => { setExpanded(!expanded); setPanel(null); setMobilePanel(false); }} />}
-  </main>;
+  </main></HistoryProvider>;
 }

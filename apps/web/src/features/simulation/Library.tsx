@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {ArrowDownToLine, Copy, Pencil, RotateCcw, Star, Trash2} from 'lucide-react';
+import {HistoryButton,useHistoryActions} from './HistoryActions';
 import {api, type Entry} from '../../services/api/client';
 import type {Catalog} from '../../types/shift';
 import {strategyNames, type ReplayBundle} from '../../types/replay';
@@ -29,7 +30,9 @@ export function WaveInspector({catalog}:{catalog:Catalog}){
 
 interface Props {kind:'runs'|'shifts'; open:(r:ReplayBundle)=>void; duplicate:(r:ReplayBundle)=>void; refresh:()=>void}
 export function Library({kind,open,duplicate,refresh}:Props) {
+  const {revision,archived}=useHistoryActions();
   const [rows,set]=useState<Entry[]>([]);
+  const [total,setTotal]=useState<number>();
   const [more,next]=useState(false);
   const [trash,bin]=useState(false);
   const [checked,check]=useState<string[]>([]);
@@ -40,21 +43,26 @@ export function Library({kind,open,duplicate,refresh}:Props) {
   const [q,search]=useState('');
   const [rev,revise]=useState(0);
   const [busy,wait]=useState(false);
+  useEffect(()=>{skip(0);search('')},[revision]);
   useEffect(()=>{
-    let live=true; check([]);setEdit(undefined);fail('');set([]);
+    let live=true; check([]);setEdit(undefined);fail('');set([]);setTotal(undefined);
     const timer=setTimeout(()=>api.library(kind,trash,offset,q).then(data=>{
       if(!live)return;
       if(!data.items.length&&offset) skip(0);
-      set(data.items);next(data.more);
+      set(data.items);setTotal(data.total);next(data.more);
     }).catch(e=>{if(live)fail(e.message)}),120);
     return ()=>{live=false;clearTimeout(timer)};
-  },[kind,trash,offset,q,rev]);
+  },[kind,trash,offset,q,rev,revision]);
   async function perform(task:()=>Promise<void>){
     wait(true);fail('');
     try{await task()}catch(e){fail((e as Error).message)}finally{wait(false)}
   }
-  function update(ids:string[],fields:object){
-    void perform(async()=>{await api.edit(kind,ids,fields);revise(n=>n+1);refresh()});
+  function update(ids:string[],fields:Partial<Pick<Entry,'label'|'notes'|'favorite'>>&{archived?:boolean}){
+    void perform(async()=>{
+      await api.edit(kind,ids,fields);
+      if(fields.archived)archived(ids);
+      revise(n=>n+1);refresh();
+    });
   }
   function archive(ids:string[]){
     if(trash||window.confirm('Pindahkan '+ids.length+' eksperimen ke Sampah? Anda dapat memulihkannya.'))update(ids,{archived:!trash});
@@ -69,7 +77,14 @@ export function Library({kind,open,duplicate,refresh}:Props) {
   }
   return <section className="op-box library">
     <div className="selection-heading"><h3>{kind==='shifts'?'Riwayat shift':'Riwayat run'}</h3>
-      <button onClick={()=>{bin(!trash);skip(0)}}>{trash?'Kembali ke riwayat':'Sampah'}</button></div>
+      <button disabled={busy} onClick={()=>{bin(!trash);skip(0)}}>{trash?'Kembali ke riwayat':'Sampah'}</button></div>
+    <details className="manage-history">
+      <summary>Kelola riwayat</summary>
+      <div className="history-bulk">
+      <HistoryButton action={trash?'empty_trash':'archive_all'} disabled={busy}/>
+      <small>Berlaku untuk semua simulasi satu wave dan shift.</small>
+      </div>
+    </details>
     <input placeholder="Cari nama, catatan atau ID" aria-label="Cari riwayat" maxLength={80} value={q} onChange={e=>{search(e.target.value);skip(0)}}/>
     {error&&<p role="alert">{error}</p>}
     {checked.length>0&&<button disabled={busy} className="secondary-action" onClick={()=>archive(checked)}>{trash?'Pulihkan':'Hapus'} pilihan ({checked.length})</button>}
@@ -96,15 +111,18 @@ export function Library({kind,open,duplicate,refresh}:Props) {
           {'backlog' in r&&<small>Jarak {r.distance} · backlog {r.backlog}</small>}
           {row.notes&&<small>{row.notes}</small>}
         </button>
-        <div className="op-actions">
+        <details className="row-actions">
+          <summary aria-label={'Tindakan untuk '+(row.label||row.id.slice(0,6))}>Tindakan</summary>
+          <div className="op-actions">
           {!trash&&<>
-            <button title="Favorit" aria-pressed={row.favorite} onClick={()=>update([row.id],{favorite:!row.favorite})}><Star/></button>
-            <button title="Ubah nama" onClick={()=>setEdit(row)}><Pencil/></button>
-            <button title="Salin ke skenario" onClick={()=>load(row,duplicate)}><Copy/></button>
-            <button title="Ekspor JSON" onClick={()=>load(row,download)}><ArrowDownToLine/></button>
+            <button title="Favorit" aria-pressed={row.favorite} onClick={()=>update([row.id],{favorite:!row.favorite})}><Star/>Favorit</button>
+            <button title="Ubah nama" onClick={()=>setEdit(row)}><Pencil/>Ubah nama</button>
+            <button title="Salin ke skenario" onClick={()=>load(row,duplicate)}><Copy/>Salin</button>
+            <button title="Ekspor JSON" onClick={()=>load(row,download)}><ArrowDownToLine/>Ekspor</button>
           </>}
-          <button title={trash?'Pulihkan':'Hapus eksperimen'} disabled={busy} onClick={()=>archive([row.id])}>{trash?<RotateCcw/>:<Trash2/>}</button>
-        </div>
+          <button title={trash?'Pulihkan':'Hapus eksperimen'} disabled={busy} onClick={()=>archive([row.id])}>{trash?<><RotateCcw/>Pulihkan</>:<><Trash2/>Hapus</>}</button>
+          </div>
+        </details>
         {edit?.id===row.id&&<form onSubmit={e=>{e.preventDefault();update([row.id],{label:edit.label,notes:edit.notes})}}>
           <input aria-label="Nama eksperimen" placeholder="Nama eksperimen" maxLength={80} value={edit.label} onChange={e=>setEdit({...edit,label:e.target.value})}/>
           <input aria-label="Catatan" placeholder="Catatan" maxLength={500} value={edit.notes} onChange={e=>setEdit({...edit,notes:e.target.value})}/>
@@ -112,7 +130,7 @@ export function Library({kind,open,duplicate,refresh}:Props) {
         </form>}
       </article>
     })}
-    {!rows.length&&<p>{trash?'Sampah kosong.':'Belum ada hasil yang cocok.'}</p>}
+    {!rows.length&&total!==undefined&&<p>{trash&&total===0?(kind==='runs'?'Satu wave · Sampah kosong.':'Shift · Sampah kosong.'):'Belum ada hasil yang cocok.'}</p>}
     {(more||offset>0)&&<div className="pager"><button disabled={!offset} onClick={()=>skip(offset-20)}>Sebelumnya</button>
       <button disabled={!more} onClick={()=>skip(offset+20)}>Berikutnya</button></div>}
   </section>
