@@ -1,4 +1,5 @@
 import json
+from itertools import pairwise
 from pathlib import Path
 import httpx
 import pytest
@@ -28,12 +29,31 @@ def test_local_api_guards_and_no_side_effects(tmp_path):
     assert result.json()==[] and result.headers["cache-control"]=="no-store"
 
 
+def test_ml_and_order_tools_return_local_evidence_without_writes(tmp_path):
+    from skenaloka_warehouse.agent.order_study import reference
+    svc = Engineering(Path("data/sample/wave_33871"), tmp_path/"ai.db")
+    run = svc.shifts.run(reference()).summary.run_id
+    def provider(req):
+        body=json.loads(req.content)
+        assert {"diagnose_order","predict_picking"} <= {t["function"]["name"] for t in body["tools"]}
+        calls = [("diagnose_order",dict(run_id=run,order_id="89518")), ("predict_picking",dict(number="42857"))]
+        answer = {"content":"Hasil uji."}
+        if len(body["messages"]) == 2:
+            answer = {"content":None, "tool_calls":[{"id":name,"type":"function",
+                      "function":{"name":name,"arguments":json.dumps(args)}} for name,args in calls]}
+        return httpx.Response(200,json={"choices":[{"message":answer}]})
+    agent = Assistant(svc,LLMConfig("https://provider.example/v1","mock","fixture-only"),httpx.MockTransport(provider))
+    result = agent.answer(ChatRequest(action="chat",prompt="Periksa pesanan dan prediksi wave."))
+    assert result.run_ids == [run] and len(svc.shifts.history()) == 1
+    assert "615.7" in " ".join(result.evidence) and "120 unit" in " ".join(result.evidence)
+
+
 def test_bounded_model_investigation(tmp_path):
     svc = Engineering(Path("data/sample/wave_33871"), tmp_path/"qa.db")
     base = svc.shifts.run(ShiftRequest(waves=["33785"],outbound_enabled=True)).summary.run_id
     def provider(req):
         body=json.loads(req.content)
-        assert "test_recommendation" in {item["function"]["name"] for item in body["tools"]}
+        assert "test_recommendation" not in {item["function"]["name"] for item in body["tools"]}
         answer={"content":"Periksa hasil tercatat."}
         if len(body["messages"])==2:
             answer = {"content":None, "tool_calls":[{"id":"check", "type":"function",
@@ -61,7 +81,7 @@ def test_public_replay_invariants(name):
     assert sum(o.delivered for o in f.orders)==f.shipped+f.waiting==s.kpis.delivered_units
     assert all((not o.shipped) or (o.verified and o.required==o.shipped==o.delivered) for o in f.orders)
     assert all(0<=x.quantity for x in s.final_stock)
-    assert all(a.sim_time_s<=b.sim_time_s for a,b in zip(events,events[1:]))
+    assert all(a.sim_time_s<=b.sim_time_s for a,b in pairwise(events))
     assert all(0<=a.start<=a.end<=s.kpis.makespan_s for a in f.stages)
     assert s.report.operations.shipped_orders==sum(a.stage=="shipped" for a in f.stages)
     assert s.kpis.peak_cart_load_units<=s.scenario.cart_capacity_units

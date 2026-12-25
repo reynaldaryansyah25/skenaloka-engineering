@@ -6,6 +6,8 @@ services:
     environment:
       SKENALOKA_DB: /runs/engineering.sqlite3
       SKENALOKA_CALENDAR_VERIFIED: ${SKENALOKA_CALENDAR_VERIFIED:-0}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
       SKENALOKA_LLM_MODEL: ${SKENALOKA_LLM_MODEL:-}
       SKENALOKA_LLM_API_KEY: ${SKENALOKA_LLM_API_KEY:-}
       SKENALOKA_LLM_BASE_URL: ${SKENALOKA_LLM_BASE_URL:-https://api.openai.com/v1}

@@ -5,6 +5,26 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/diagnostics": {
+      "get": {
+        "summary": "Diagnostics",
+        "operationId": "diagnostics_api_v1_diagnostics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Diagnostics Api V1 Diagnostics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/agent/order-study": {
       "post": {
         "summary": "Order Study",
@@ -1269,10 +1289,10 @@
         }
       }
     },
-    "/api/v1/assistant": {
+    "/api/v1/assistant/prepare": {
       "post": {
-        "summary": "Ask",
-        "operationId": "ask_api_v1_assistant_post",
+        "summary": "Prepare",
+        "operationId": "prepare_api_v1_assistant_prepare_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1292,6 +1312,12 @@
                   },
                   {
                     "$ref": "#/components/schemas/ShiftToolRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PredictToolRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DiagnoseToolRequest"
                   }
                 ],
                 "title": "Request",
@@ -1305,13 +1331,104 @@
                     "inspect_shift": "#/components/schemas/ShiftToolRequest",
                     "optimize_shift": "#/components/schemas/ShiftToolRequest",
                     "investigate_shift": "#/components/schemas/ShiftToolRequest",
-                    "test_recommendation": "#/components/schemas/ShiftToolRequest"
+                    "test_recommendation": "#/components/schemas/ShiftToolRequest",
+                    "predict_picking": "#/components/schemas/PredictToolRequest",
+                    "diagnose_order": "#/components/schemas/DiagnoseToolRequest"
                   }
                 }
               }
             }
           },
           "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Approval"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant": {
+      "post": {
+        "summary": "Ask",
+        "operationId": "ask_api_v1_assistant_post",
+        "parameters": [
+          {
+            "name": "x-confirmation",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "X-Confirmation"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/InspectRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CompareRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExperimentRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ChatRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ShiftToolRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PredictToolRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DiagnoseToolRequest"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "action",
+                  "mapping": {
+                    "inspect": "#/components/schemas/InspectRequest",
+                    "compare": "#/components/schemas/CompareRequest",
+                    "experiment": "#/components/schemas/ExperimentRequest",
+                    "chat": "#/components/schemas/ChatRequest",
+                    "inspect_shift": "#/components/schemas/ShiftToolRequest",
+                    "optimize_shift": "#/components/schemas/ShiftToolRequest",
+                    "investigate_shift": "#/components/schemas/ShiftToolRequest",
+                    "test_recommendation": "#/components/schemas/ShiftToolRequest",
+                    "predict_picking": "#/components/schemas/PredictToolRequest",
+                    "diagnose_order": "#/components/schemas/DiagnoseToolRequest"
+                  }
+                },
+                "title": "Request"
+              }
+            }
+          }
         },
         "responses": {
           "200": {
@@ -1489,8 +1606,34 @@
         ],
         "title": "Allocation"
       },
+      "Approval": {
+        "properties": {
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticket",
+          "summary"
+        ],
+        "title": "Approval"
+      },
       "AssistantAnswer": {
         "properties": {
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationRow"
+            },
+            "type": "array",
+            "title": "Comparisons",
+            "default": []
+          },
           "answer": {
             "type": "string",
             "title": "Answer"
@@ -1806,6 +1949,30 @@
       },
       "ChatRequest": {
         "properties": {
+          "shift_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shift Id"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample"
+          },
           "action": {
             "type": "string",
             "const": "chat",
@@ -1903,6 +2070,33 @@
           "delta_s"
         ],
         "title": "Delta"
+      },
+      "DiagnoseToolRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "diagnose_order",
+            "title": "Action"
+          },
+          "run_id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Run Id"
+          },
+          "order_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,30}$",
+            "title": "Order Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "run_id",
+          "order_id"
+        ],
+        "title": "DiagnoseToolRequest"
       },
       "Diagnosis": {
         "properties": {
@@ -2057,6 +2251,16 @@
           "active_zone": {
             "type": "string",
             "title": "Active Zone"
+          },
+          "assistant_provider": {
+            "type": "string",
+            "enum": [
+              "Gemini",
+              "LLM",
+              "Lokal"
+            ],
+            "title": "Assistant Provider",
+            "default": "Lokal"
           },
           "assistant_mode": {
             "type": "string",
@@ -2510,6 +2714,68 @@
           "action"
         ],
         "title": "InspectRequest"
+      },
+      "InvestigationRow": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "variant": {
+            "type": "string",
+            "title": "Variant"
+          },
+          "ordered": {
+            "type": "integer",
+            "title": "Ordered"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "shipped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped"
+          },
+          "on_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "system_wait_s": {
+            "type": "number",
+            "title": "System Wait S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "variant",
+          "ordered",
+          "delivered",
+          "shipped",
+          "on_time",
+          "duration_s",
+          "system_wait_s"
+        ],
+        "title": "InvestigationRow"
       },
       "Layout": {
         "properties": {
@@ -3742,6 +4008,27 @@
           "short_stock"
         ],
         "title": "PlanSummary"
+      },
+      "PredictToolRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "const": "predict_picking",
+            "title": "Action"
+          },
+          "number": {
+            "type": "string",
+            "pattern": "^[0-9]{1,30}$",
+            "title": "Number"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "number"
+        ],
+        "title": "PredictToolRequest"
       },
       "Prediction": {
         "properties": {

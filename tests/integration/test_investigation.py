@@ -10,7 +10,15 @@ def test_investigation_and_traced_counterfactuals(tmp_path):
              picker_count=2, strategy="two_opt", release_interval_s=0)
     orig=api.post("/api/v1/shifts", json=req).json()["summary"]
     def ask(action):
-        r=api.post("/api/v1/assistant",json=dict(action=action,run_id=orig["run_id"]))
+        payload = dict(action=action, run_id=orig["run_id"])
+        headers = {}
+        if action == "test_recommendation":
+            assert api.post("/api/v1/assistant", json=payload).status_code == 409
+            ticket = api.post("/api/v1/assistant/prepare", json=payload).json()["ticket"]
+            headers["X-Confirmation"] = ticket
+        r=api.post("/api/v1/assistant", json=payload, headers=headers)
+        if headers:
+            assert api.post("/api/v1/assistant", json=payload, headers=headers).status_code == 409
         assert r.status_code == 200, r.text
         return r.json()
     plan=ask("investigate_shift")
@@ -18,6 +26,8 @@ def test_investigation_and_traced_counterfactuals(tmp_path):
     assert len(api.get("/api/v1/shifts").json())==1
     result=ask("test_recommendation")
     ids=result["run_ids"]
+    assert {r["run_id"] for r in result["comparisons"]} == set(ids)
+    assert result["comparisons"][0]["delivered"] == 37
     assert 2<=len(ids)<=4 and len(ids)==len(set(ids))
     target=api.get("/api/v1/shifts/"+ids[0]).json()["summary"]
     assert target["report"]["flow"]["shipped"]==36

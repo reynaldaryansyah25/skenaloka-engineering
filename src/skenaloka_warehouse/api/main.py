@@ -12,6 +12,7 @@ from ..experiments.replay import ComparisonError
 from ..infrastructure.persistence.runs import RunNotFound
 from ..navigation.graph import NavigationError
 from ..simulation.engine import SimulationError
+from .monitor import install
 from .v1.simulations import create_router
 from .v1.shifts import shift_router
 
@@ -24,6 +25,10 @@ def create_app(
     database = database or Path(os.getenv("SKENALOKA_DB", "artifacts/engineering/runs.sqlite3"))
     forecast_path = forecast_path or Path(os.getenv("SKENALOKA_FORECAST_DATA", "data/sample/daily_order_observations.csv"))
     calendar_verified = os.getenv("SKENALOKA_CALENDAR_VERIFIED") == "1"
+    gemini = os.getenv("GEMINI_API_KEY", "").strip()
+    if llm_config is None and gemini:
+        llm_config = LLMConfig("https://generativelanguage.googleapis.com/v1beta/openai",
+                               os.getenv("GEMINI_MODEL") or "gemini-flash-lite-latest", gemini)
     api_key = os.getenv("SKENALOKA_LLM_API_KEY")
     model = os.getenv("SKENALOKA_LLM_MODEL")
     if llm_config is None and api_key and model:
@@ -42,11 +47,13 @@ def create_app(
                 size = request.headers.get("content-length")
                 if size and (len(size)>10 or not size.isascii() or not size.isdecimal() or int(size)>524288):
                     return JSONResponse({"detail": "Batas masukan 512 KiB."}, status_code=413)
-        response = await call_next(request)
-        if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
-            response.headers["X-Content-Type-Options"] = "nosniff"
-        return response
+                if not size:
+                    # Starlette caches request.body() for downstream validation.
+                    if len(await request.body()) > 524288:
+                        return JSONResponse({"detail":"Batas masukan 512 KiB."}, status_code=413)
+        return await call_next(request)
+
+    install(app)
 
     engineering = Engineering(source, database)
     app.include_router(shift_router(engineering.shifts))

@@ -126,7 +126,11 @@ def test_recommendation_and_assistant_can_be_traced(api):
     result=ShiftReplay.model_validate(api.get(f"/api/v1/shifts/{winner}").json())
     assert result.summary.kpis.makespan_s < study["trials"][0]["duration_s"]
     for action in ("inspect_shift","optimize_shift"):
-        answer = api.post("/api/v1/assistant",json={"action":action,"run_id":winner}).json()
+        payload = {"action":action,"run_id":winner}
+        headers = {}
+        if action == "optimize_shift":
+            headers["X-Confirmation"] = api.post("/api/v1/assistant/prepare",json=payload).json()["ticket"]
+        answer = api.post("/api/v1/assistant",json=payload,headers=headers).json()
         assert answer["evidence"]
         assert api.get("/api/v1/shifts/"+answer["run_ids"][0]).status_code==200
     assert len(api.get("/api/v1/shifts").json())>=6

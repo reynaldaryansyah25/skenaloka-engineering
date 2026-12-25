@@ -2,12 +2,13 @@
 
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 
 from ...infrastructure.persistence.library import (
     BulkAction, BulkConfirmation, Edit, Kind, LibraryChanged, LibrarySelection,
     apply_bulk, listing, preview_bulk, update,
 )
+from ...agent.approvals import Approval, Approvals, WRITES
 from ...agent.tools import Assistant, AssistantUnavailable
 from ...application.engineering import Engineering
 from ...contracts.engineering import AssistantAnswer, AssistantRequest, EngineeringStatus, RunRequest
@@ -44,6 +45,7 @@ def create_router(engineering: Engineering, assistant: Assistant, forecast_path:
         snapshot = engineering.snapshot
         return EngineeringStatus(
             wave_number=snapshot.wave.number, ordered_units=snapshot.wave.ordered_units, active_zone="Blok M kanan",
+            assistant_provider=assistant.config.provider if assistant.config else "Lokal",
             assistant_mode="llm" if assistant.config else "local", forecast_calendar_verified=calendar_verified,
         )
 
@@ -70,8 +72,20 @@ def create_router(engineering: Engineering, assistant: Assistant, forecast_path:
         except (OSError, ValueError, KeyError) as error:
             raise HTTPException(status_code=422, detail="Dataset forecast belum sesuai format.") from error
 
+    approvals = Approvals()
+
+    @router.post("/assistant/prepare")
+    def prepare(request: AssistantRequest) -> Approval:
+        if request.action not in WRITES:
+            raise HTTPException(status_code=422, detail="Analisis baca-saja tidak memerlukan konfirmasi.")
+        if hasattr(request, "run_id"):
+            engineering.shifts.get(request.run_id)
+        return approvals.issue(request)
+
     @router.post("/assistant", responses={503: {"description": "Model unavailable"}})
-    def ask(request: AssistantRequest) -> AssistantAnswer:
+    def ask(request: AssistantRequest, x_confirmation: str = Header(default="", max_length=80)) -> AssistantAnswer:
+        if request.action in WRITES and not approvals.consume(x_confirmation, request):
+            raise HTTPException(status_code=409, detail="Konfirmasi ulang tindakan. Persetujuan hanya berlaku satu kali selama dua menit.")
         try:
             return assistant.answer(request)
         except AssistantUnavailable as error:

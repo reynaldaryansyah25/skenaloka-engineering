@@ -96,15 +96,17 @@ class EngineeringAPITests(unittest.TestCase):
             payloads.append(json.loads(request.content))
             if len(payloads) == 1:
                 message = {"content": None, "tool_calls": [{"id": "call-1", "type": "function",
-                    "function": {"name": "experiment", "arguments": '{"picker_count": 2}'}}]}
+                    "function": {"name": "inspect", "arguments": '{}'}}]}
             else:
-                message = {"content": "Eksperimen selesai. Rincian tercantum pada bukti run."}
+                message = {"content": "Wave memuat 24 unit."}
             return httpx.Response(200, json={"choices": [{"message": message}]})
 
         service = Engineering(SOURCE, self.database)
         assistant = Assistant(service, LLMConfig("https://provider.example/v1", "test", "test-key"), httpx.MockTransport(provider))
-        answer = assistant.answer(ChatRequest(action="chat", prompt="Jalankan eksperimen dua picker"))
+        answer = assistant.answer(ChatRequest(action="chat", prompt="Periksa wave"))
         self.assertEqual(answer.mode, "llm")
         self.assertEqual(payloads[1]["messages"][-1]["tool_call_id"], "call-1")
-        self.assertEqual(service.store.get(answer.run_ids[0]).summary.kpis.delivered_units, 24)
+        self.assertIsInstance(assistant._call_tool("experiment", '{"picker_count": 2}'), str)
+        self.assertFalse(answer.run_ids)
+        self.assertFalse(service.store.recent(1))
         self.assertIn("24 unit", answer.evidence[0])

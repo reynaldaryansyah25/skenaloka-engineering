@@ -1,5 +1,5 @@
 """Evidence from a stored run. Evaluate one change at a time, never modify the reference."""
-from ..contracts.engineering import AssistantAnswer
+from ..contracts.engineering import AssistantAnswer, InvestigationRow
 from ..contracts.shift import ShiftRequest
 from ..optimization.policies import rank
 from ..simulation.shift import simulate
@@ -8,7 +8,7 @@ from ..simulation.engine import SimulationError
 
 def proposals(s):
     r, req, kpi = s.report, s.scenario, s.kpis
-    if kpi.backlog_units and req.stock_policy != "alternate" and not req.slotting and not r.provisioned:
+    if kpi.backlog_units and req.stock_policy not in ("alternate", "replenish") and not req.slotting and not r.provisioned:
         yield "Rak alternatif", dict(stock_policy="alternate")
     if r.blocked_units and req.lift_count == 0:
         yield "Satu alat angkat", dict(lift_count=1)
@@ -84,5 +84,13 @@ def investigate(service, run_id, execute=False):
         f"Pilihan terbaik yang diuji · {best.report.variant} ({best.run_id[:8]}). "
         f"Perubahan {best.kpis.delivered_units-s.kpis.delivered_units:+d} unit diserahkan dan "
         f"{best.kpis.makespan_s-s.kpis.makespan_s:+.1f} s durasi.")
-    return AssistantAnswer(mode="local", run_ids=ids, evidence=findings, answer=verdict +
+    comparisons = []
+    for run in [original, *candidates]:
+        report, kpi = run.summary.report, run.summary.kpis
+        comparisons.append(InvestigationRow(run_id=run.summary.run_id,
+            variant="Acuan" if run is original else report.variant,
+            ordered=kpi.ordered_units, delivered=kpi.delivered_units, duration_s=kpi.makespan_s,
+            system_wait_s=report.operations.queue_s, on_time=report.operations.shipped_at_cutoff,
+            shipped=report.flow.shipped if run.summary.scenario.outbound_enabled else None))
+    return AssistantAnswer(mode="local", run_ids=ids, evidence=findings, comparisons=comparisons, answer=verdict +
         " Urutan penilaian mengutamakan pesanan terkirim sebelum batas shift, total terkirim, backlog lalu durasi." + limits)
