@@ -157,7 +157,7 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
   const rackPin = point(selected, shelfBase[selected.level] + 1.12);
   rackPin[0] += 0.94 * faceSide(selected.y);
   return <>
-    <FacilityModel onSelect={onSelect} cutX={cut?.x} upper={cut?.upper}
+    <FacilityModel initial={bundle.summary.initial_stock} balances={state.remainingStock} onSelect={onSelect} cutX={cut?.x} upper={cut?.upper}
       showReserve={view.mode === 'orbit' || (view.mode === 'rack' && selected.x === 403)} />
     {outbound&&report?.flow&&!preview&&<Dispatch flow={report.flow} time={time}
       packers={'waves' in bundle.summary.scenario?bundle.summary.scenario.packers??1:1}/>}

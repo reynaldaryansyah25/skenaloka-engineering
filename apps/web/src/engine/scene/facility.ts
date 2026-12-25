@@ -35,6 +35,12 @@ export interface View {
   area?: typeof zones[number];
 }
 
+const routeColors=['#30eaff','#ffad41','#b991ff','#51e7a2','#ff7398'];
+export function routeColor(id:string){
+  const index=Number(id.match(/(\d+)$/)?.[1]??1);
+  return routeColors[Math.max(0,index-1)%routeColors.length];
+}
+
 export function pickerName(id: string) {
   return id.replace(/^picker-(\d+)(?::(\d+))?$/, (_, n: string, index: string) => 'Picker ' + (index||n).padStart(2, '0'));
 }

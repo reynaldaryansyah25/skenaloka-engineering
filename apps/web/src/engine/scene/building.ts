@@ -1,4 +1,5 @@
 import { BoxGeometry, CanvasTexture, Float32BufferAttribute, SRGBColorSpace } from 'three';
+import { buildSite, type Panel } from './site';
 import { floorX, floorZ, shelfBase, slots, type Point } from './facility';
 
 export interface Part {
@@ -6,20 +7,24 @@ export interface Part {
   size: Point;
   color: string;
   tilt?: number;
+  pitch?:number;
   location?: string;
   overhead?: boolean;
 }
 
-const navy = '#175188';
-const beam = '#ea792d';
+const navy = '#1462b8';
+const beam = '#ff821d';
 const yellow = '#ffbd24';
 const steel = '#798592';
 const rubber = '#25313d';
-const wall = '#d1d4d3';
+const wall = '#cbd6e4';
 const paper = ['#d7b38c', '#c9996b', '#e5c69d', '#c5a47e', '#d4b893', '#c6ac8d', '#e2e1df'];
 
 function buildFacility() {
+  const {solids,rounds,panes,shade}=buildSite();
   const structure: Part[] = [];
+  const rackSigns:Panel[]=[];
+  const blocks=new Map<string,string>();
   const cartons: Part[] = [];
   const shadows: [number, number, number, number][] = [];
   let seed = 33871;
@@ -65,6 +70,7 @@ function buildFacility() {
     const z = floorZ(slot.x);
     if (slot.level === 1) {
       const key = `${slot.y}:${slot.x < 403 ? 'left' : 'right'}`;
+      blocks.set(key,slot.id.split('-')[0]);
       if (!rows.has(key)) rows.set(key, []);
       rows.get(key)!.push(z);
     }
@@ -90,34 +96,32 @@ function buildFacility() {
     const length = positions.length / 3 * 3.9;
     const z = (Math.min(...positions) + Math.max(...positions)) / 2;
     shadows.push([x, z, 1.94, length]);
+    for(const s of [-1,1])box(x+s*.82,5.84,z,.12,.16,length+.1,navy);
     for (const base of shelfBase.slice(1)) {
       box(x, base, z, 1.61, 0.085, length, '#755c48');
-      for (const side of [-1, 1]) box(x + 0.81 * side, base - 0.04, z, 0.07, 0.145, length, beam);
+      for (const side of [-1, 1]) box(x + 0.81 * side, base - 0.04, z, 0.09, 0.173, length, beam);
     }
     for (const side of [-1, 1]) {
       box(x + side * 0.98, 0.015, z, 0.055, 0.02, length + 0.44, yellow);
-      for (let bay = 0; bay < positions.length / 3; bay++) {
-        const center = z - length / 2 + bay * 3.9 + 1.02;
-        for (const level of [1, 2, 3, 4]) {
-          const height = shelfBase[level] - 0.04;
-          box(x + side * 0.85, height, center, 0.012, 0.104, 0.37, '#f4f2df');
-          box(x + side * 0.86, height, center - 0.05, 0.011, 0.062, 0.16, '#383832');
-        }
-      }
     }
     for (let bay = 0; bay <= positions.length / 3; bay++) {
       const end = z - length / 2 + bay * 3.9;
       for (const side of [-1, 1]) {
-        box(x + side * 0.82, 2.94, end, 0.10, 5.88, 0.11, navy);
+        box(x + side * 0.82, 2.94, end, 0.143, 5.88, 0.13, navy);
         box(x + side * 0.82, 0.14, end, 0.16, 0.28, 0.16, yellow);
       }
       for (let i = 0; i < 4; i++) {
-        box(x, 0.82 + i * 1.36, end, 2.08, 0.055, 0.07, navy, i % 2 ? 0.66 : -0.66);
+        box(x, 0.82 + i * 1.36, end, 2.08, 0.084, 0.085, navy, i % 2 ? 0.66 : -0.66);
       }
-      box(x, 5.79, end, 1.69, 0.075, 0.08, navy);
+      box(x, 5.79, end, 1.69, 0.115, 0.11, navy);
     }
     for (const sign of [-1, 1]) {
       const end = z + sign * (length / 2 + 0.22);
+      if(sign===(z<0?1:-1)){
+        // Ground faces carry the real block identifier. Keep the aisle open.
+        box(x,5.24,end,1.58,1.03,.085,navy);
+        rackSigns.push({at:[x,5.24,end+sign*.055],width:1.53,height:1,face:sign>0?'front':'back',tile:blocks.get(key)!});
+      }
       box(x, 0.016, end, 1.94, 0.02, 0.08, yellow);
       for (const side of [-1, 1]) {
         box(x + side * 0.8, 0.44, end, 0.15, 0.88, 0.15, yellow);
@@ -164,34 +168,50 @@ function buildFacility() {
     for (const offset of [-1.35, 0, 1.35]) box(x + offset, 2.4, 26.78, 1.04, 0.32, 0.15, '#304959');
     }else{
       box(x,3.86,27.2,4.9,.5,.5,rubber);
-      box(x,.055,26.7,3.3,.1,2.6,'#556775');
+      for(let i=0;i<10;i++){
+        const z=26.59+.163*i;
+        rounds.push({center:[x,.376+.046*i,z],size:[.152,1.32,.152],color:steel,tilt:Math.PI/2});
+        for(const s of [-1,1])box(x+s*.71,.376+.046*i,z,.08,.15,.167,beam);
+      }
+      box(x,.103,26.96,3.32,.17,2.38,'#586a82');
+      for(let n=0;n<12;n++)box(x,.193,25.94+n*.18,3.31,.011,.028,steel);
+      for(const s of [-1,1]){
+        box(x+s*1.59,.2,26.95,.096,.02,2.34,yellow);
+        box(x+s*2.06,2.12,26.7,.33,.83,.22,rubber);
+        for(let j=0;j<3;j++)rounds.push({center:[x+s*2.06,2.35-j*.23,26.567],size:[.135,.15,.135],color:j===2?'#41dcac':'#635c61'});
+      }
     }
     for (const side of [-1, 1]) {
-      box(x + side * 2.45, 0.61, 26.4, 0.25, 1.22, 0.25, yellow);
-      box(x + side * 2.75, 0.012, 33, 0.12, 0.04, 11.5, yellow);
+      const px=x+side*2.45;
+      rounds.push({center:[px,.61,26.4],size:[.25,1.22,.25],color:yellow},
+        {center:[px,.91,26.4],size:[.26,.16,.26],color:rubber},
+        {center:[px,1.15,26.4],size:[.26,.08,.26],color:rubber});
+      box(px,.044,26.4,.39,.075,.39,steel);
     }
     if(x!==-35)box(x, 2, 27.8, 4.8, 4, 0.42, rubber);
-    if (x === -28) continue;
-    shadows.push([x, 33, 3.1, 10.8]);
-    if(x===-35){
-      for(const s of [-1,1])box(x+s*1.49,1.88,31.99,.08,2.83,8,'#e3e8ef');
-      box(x,3.28,31.99,3.05,.1,8,'#f0f0ed');
-      box(x,1.89,35.9,2.96,2.8,.08,steel);
-      box(x,.84,31.99,2.96,.09,8,'#adbbc5');
-    }else box(x, 1.81, 31.99, 3.05, 2.8, 8, '#f0f0ed');
-    box(x, 0.57, 33.1, 2.8, 0.56, 10.6, rubber);
-    box(x, 1.42, 37.3, 2.85, 2.31, 2.36, '#f7f8f7');
-    box(x, 2.33, 37, 2.9, 0.97, 1.62, '#e8ecee');
-    box(x, 1.96, 38.48, 2.61, 0.89, 0.1, '#263947', 0);
-    box(x, 2.54, 38.14, 2.69, 0.12, 0.69, '#263947');
-    box(x, 0.86, 38.51, 1.73, 0.6, 0.1, rubber);
-    for (const side of [-1, 1]) {
-      box(x + side * 1.6, 1.85, 38, 0.29, 0.34, 0.19, rubber);
-      box(x + side * 1.45, 1.95, 37.46, 0.06, 0.85, 1.34, '#314252');
-      for (const z of [29, 30, 35, 37.5]) box(x + side * 1.45, 0.5, z, 0.39, 0.96, 0.87, rubber);
-    }
   }
 
+  // Service yard and lighting housings are part of the static instance batch.
+  for (const side of [-1,1]) {
+    for (let x=-48;x<50;x+=8) {
+      box(x,4.72,side*27.18,3.8,.29,.49,rubber);
+      box(x,4.62,side*26.91,3.52,.10,.06,'#b6f5ff');
+      box(x,4.55,side*27.01,3.5,.04,.31,'#e0ffff');
+    }
+    for(let z=-24;z<=24;z+=6){
+      box(50.2*side,4.68,z,.35,.32,3.9,navy);
+      box(50*side,4.64,z,.08,.17,3.5,'#dbfaff');
+    }
+  }
+  for (const bay of [-42,-35,-28]) {
+    for(const side of [-1,1]){
+      box(bay+side*2.44,2,27.04,.16,4,.27,rubber);
+      for(let y=.26;y<1.9;y+=.52)box(bay+side*2.44,y,26.89,.17,.28,.04,yellow);
+      box(bay+side*2.78,-.018,34,.081,.009,12,'#c9ced2');
+    }
+    box(bay,3.96,26.95,4.95,.15,.31,navy);
+    box(bay,3.87,26.82,3.35,.06,.14,'#c5f8ff');
+  }
   // Illustrative staging props are independent of the replay inventory.
   for (const x of [-44, -34, -25, -15]) {
     for (const z of [7, 13, 19]) {
@@ -227,7 +247,20 @@ function buildFacility() {
     }
     box(x,2.07,19.14,2.3,.11,.18,'#edf7fb');
     box(x-.77,1.28,19.4,.55,.4,.09,rubber);
-    box(x-.77,1.28,19.455,.49,.34,.03,'#1e9faa');
+    panes.push({at:[x-.77,1.28,19.456],width:.49,height:.34,tile:'screen',face:'front'});
+    // Scale, keyboard, printer, workstation header and supply tote.
+    const keyboardZ=x<=-33?19.62:19.88;
+    box(x-.75,.972,keyboardZ,.61,.047,.22,rubber);
+    for(let r=0;r<4;r++)box(x-.75,1,keyboardZ-.08+r*.047,.55,.007,.022,steel);
+    box(x,.969,19.76,.97,.036,.71,'#56637a');
+    box(x+.96,1.12,19.51,.39,.33,.43,'#38506a');
+    box(x+.96,1.28,19.51,.34,.04,.39,'#a6b9d0');
+    box(x+.96,1.17,19.75,.2,.04,.12,'#f2f8ff');
+    box(x+.75,.26,19.7,.51,.43,1,navy);
+    box(x+.75,.47,19.7,.54,.055,1.08,'#367ace');
+    const label=x===-27?'SORTIR':x===-30?'QC':'KEMAS '+(1+(-x-33)/3);
+    box(x,1.849,19.14,1.06,.31,.07,navy);
+    panes.push({at:[x,1.849,19.183],width:1.05,height:.301,tile:label,face:'front'});
     box(x-.77,1.08,19.4,.07,.25,.08,rubber);
     shadows.push([x,19.7,2.6,1.3]);
   }
@@ -239,8 +272,29 @@ function buildFacility() {
       box(x,h-.25,17.75,.46,.09,.09,beam);
     }
   }
-  for(let n=0;n<13;n++) box(-35,.34,21.38+n*.4,1.32,.12,.34,'#647885');
-  for(const s of [-1,1]) box(-35+s*.7,.37,23.8,.08,.17,5.4,beam);
+  for(let n=0;n<31;n++)rounds.push({center:[-35,.342,21.81+n*.155],size:[.142,1.31,.142],color:steel,tilt:Math.PI/2});
+  for(const s of [-1,1]){
+    box(-35+s*.7,.365,24.65,.08,.17,3.76,beam);
+    for(const z of [22.12,23.93,26.28])box(-35+s*.66,.158,z,.1,.316,.13,steel);
+  }
+  // A gravity chute connects each desk edge to the takeaway belt.
+  // It lets the packer start a new order while the previous carton is in transit.
+  for(const x of [-33,-36,-39,-42]){
+    for(let i=0;i<10;i++)rounds.push({center:[x-.89,.903-.0574*i,20.37+.14*i],
+      size:[.135,.84,.135],color:steel,tilt:Math.PI/2});
+    for(const s of [-1,1])structure.push({center:[x-.89+.45*s,.654,21.03],
+      size:[.07,.13,1.53],color:beam,pitch:Math.atan2(.574,1.4)});
+    shadows.push([x-.89,21,.9,1.47]);
+  }
+  // Workbench discharge rollers connect to the central takeaway conveyor.
+  for(const [a,b] of [[-43,-35.8],[-34.2,-32.8]]){
+    for(let x=a;x<b;x+=.155)rounds.push({center:[x,.342,22.21],size:[.142,1.02,.142],color:steel,pitch:Math.PI/2});
+    for(const s of [-1,1])box((a+b)/2,.351,22.21+s*.55,b-a,.14,.08,beam);
+    const cap=a< -40?a-.07:b+.01;
+    box(cap,.351,22.21,.1,.17,1.18,navy);
+    for(let x=a+.1;x<b;x+=1.32)box(x,.16,22.21,.1,.32,.91,steel);
+  }
+  shadows.push([-35,24.13,1.43,4.84],[-37.85,22.21,10.34,1.16]);
   // Parked fork truck.
   shadows.push([-23, 19, 2.1, 3.3]);
   box(-23, 0.76, 19, 1.8, 1.1, 2.8, '#ffa306');
@@ -248,12 +302,26 @@ function buildFacility() {
   box(-23, 2.58, 19, 1.9, 0.17, 2.2, yellow);
   for (const side of [-1, 1]) {
     for (const z of [18.1, 19.9]) {
-      box(-23 + side * 0.83, 0.43, z, 0.4, 0.86, 0.89, rubber);
+      rounds.push({center:[-23+side*.83,.43,z],size:[.86,.4,.86],color:rubber,tilt:Math.PI/2},
+        {center:[-23+side*1.03,.43,z],size:[.44,.06,.44],color:steel,tilt:Math.PI/2});
       box(-23 + side * 0.8, 1.8, z, 0.08, 1.63, 0.08, rubber);
     }
     box(-23 + side * 0.52, 1.6, 17.45, 0.18, 3.2, 0.2, rubber);
     box(-23 + side * 0.52, 0.12, 16.6, 0.18, 0.08, 1.88, steel);
   }
+  for(const z of [7.2,12.1]){
+    for(const s of [-1,1]){
+      box(-20+s*1.27,.013,z,.1,.018,5.1,'#f0ede0');
+      for(const dz of [-2.25,2.25]){
+        const x=-20+s*1.42;
+        rounds.push({center:[x,.4,z+dz],size:[.125,.8,.125],color:yellow});
+        box(x,.077,z+dz,.22,.14,.22,navy);
+      }
+      box(-20+s*1.42,.75,z,.084,.078,4.6,yellow);
+      box(-20+s*1.42,.37,z,.084,.078,4.6,yellow);
+    }
+  }
+  structure.push(...solids);
   // The upper reserve bridges are visible in orbit and when inspected.
   // Keep the ground route in the central corridor unobstructed in plan view.
   const startBeams = structure.length;
@@ -269,7 +337,7 @@ function buildFacility() {
   }
   for (const part of structure.slice(startBeams)) part.overhead = true;
   for (const part of cartons.slice(startBoxes)) part.overhead = true;
-  return { structure, cartons, shadows };
+  return { structure, cartons, shadows, rounds, panes, rackSigns, shade };
 }
 
 export const building = buildFacility();
@@ -281,7 +349,7 @@ export function boxGeometry(packaging: boolean) {
   for (let i = 0; i < uv.count; i++) {
     const top = geometry.attributes.normal.getY(i) > 0;
     if (packaging) uv.setY(i, (uv.getY(i) + Number(top)) / 2);
-    const shade = geometry.attributes.position.getY(i) > 0 ? 1 : 0.52;
+    const shade = geometry.attributes.position.getY(i) > 0 ? 1 : packaging ? .47 : .69;
     colors.push(shade, shade, shade);
   }
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
@@ -289,77 +357,36 @@ export function boxGeometry(packaging: boolean) {
 }
 
 export function cartonTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#e5e1dd';
-  ctx.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 512; i += 4) {
-    ctx.fillStyle = 'rgba(120,90,55,' + (i % 7) * 0.012 + ')';
-    ctx.fillRect(0, i, 256, 2);
+  const canvas=document.createElement('canvas');
+  canvas.width=256;
+  canvas.height=512;
+  const ctx=canvas.getContext('2d')!;
+  ctx.fillStyle='#f0e9df';ctx.fillRect(0,0,256,512);
+  // Corrugation, folded kraft edges and a slightly glossy tape seam.
+  for(let i=0;i<256;i+=3){
+    ctx.fillStyle='rgba(116,78,44,'+(i%11)*.009+')';ctx.fillRect(i,0,1,512);
   }
-  ctx.fillStyle = '#c4b49b';
-  ctx.fillRect(110, 0, 36, 307);
-  ctx.fillStyle = '#716557';
-  ctx.fillRect(127, 0, 2, 256);
-  for (const y of [0, 256]) {
-  ctx.strokeStyle = '#807565';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(0, y, 256, 256);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(150, y + 68, 89, 76);
-    ctx.fillStyle = '#33383c';
-    for (let i = 0; i < 20; i++) ctx.fillRect(164 + i * 3, y + 82, i % 3 ? 1 : 2.5, 23);
-    ctx.fillRect(164, y + 110, 42, 4);
-    ctx.fillRect(164, y + 120, 57, 3);
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText('↑ ↑', 16, y + 214);
-    ctx.fillStyle = '#6f6259';
-    ctx.fillRect(18, y + 224, 31, 2);
+  const tape=ctx.createLinearGradient(107,0,149,0);
+  for(const [pos,color] of [[0,'#a08d6b'],[.07,'#d5c9b6'],[.45,'#fff7df'],[.84,'#ddd3bc'],[1,'#b3a078']] as const)
+    tape.addColorStop(pos,color);
+  ctx.fillStyle=tape;ctx.fillRect(107,0,42,308);ctx.fillRect(107,467,42,45);
+  ctx.fillStyle='#796b55';ctx.fillRect(127,0,2,256);
+  for(const y of [0,256]){
+    ctx.strokeStyle='#81684d';ctx.lineWidth=4;ctx.strokeRect(0,y,256,256);
+    ctx.strokeStyle='#fff3dc';ctx.lineWidth=1.5;ctx.strokeRect(4,y+4,248,248);
+    const top=y===0;
+    const left=top?24:146;
+    ctx.fillStyle='#fdfdfb';ctx.fillRect(left, y+64,91,87);
+    ctx.fillStyle='#302f31';ctx.font='bold 10px Arial';
+    ctx.fillText('SKENALOKA',left+7,y+79);
+    for(let i=0;i<26;i++)ctx.fillRect(left+7+i*3,y+87,(i*i)%5>2?2.6:1.2,29);
+    for(const [i,l] of [57,70,39].entries())ctx.fillRect(left+7,y+123+i*8,l,3);
+    ctx.font='bold 29px Arial';ctx.fillText('↑↑',18,y+209);
+    ctx.fillStyle='#62584d';ctx.fillRect(17,y+216,33,2);
+    ctx.strokeStyle='#62584d';ctx.strokeRect(12,y+174,44,52);
+    for(let i=0;i<6;i++)ctx.fillRect(176,y+199+i*5,48-i%3*5,1.3);
   }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 4;
-  return texture;
-}
-
-export function floorShading(hidden: (x: number, z: number) => boolean) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d')!;
-  ctx.translate(1024, 512);
-  ctx.scale(16, 16);
-  ctx.strokeStyle = '#26344540';
-  ctx.lineWidth = 0.025;
-  for (let x = -54; x <= 54; x += 6) {
-    for (let z = -30; z <= 30; z += 6) ctx.strokeRect(x, z, 6, 6);
-  }
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-50.25, -27.15, 100.5, 54.3);
-  ctx.clip();
-  ctx.transform(1, 0, 0.62, 1, 0, 0);
-  ctx.shadowBlur = 20;
-  ctx.shadowColor = '#fff4da9e';
-  ctx.fillStyle = '#fff3d849';
-  for (let x = -68; x < 67; x += 21) {
-    for (let z = -32; z < 32; z += 17) {
-      for (let i = 0; i < 5; i++) ctx.fillRect(x + 1.34 * i, z, 1.08, 8.5);
-    }
-  }
-  ctx.restore();
-  ctx.fillStyle = '#1116278c';
-  ctx.shadowColor = '#192233e6';
-  for (const [x, z, w, d] of building.shadows) {
-    if (hidden(x, z)) continue;
-    for (const blur of [24, 6]) {
-      ctx.shadowBlur = blur;
-      ctx.fillRect(x - w / 2, z - d / 2, w, d);
-    }
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
+  const texture=new CanvasTexture(canvas);
+  texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
   return texture;
 }
