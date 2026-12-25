@@ -4,16 +4,18 @@ import { Component, Suspense, useLayoutEffect, useMemo, type ReactNode } from 'r
 import { PCFShadowMap, Vector3 } from 'three';
 import type { ShiftReport } from '../../types/shift';
 import network from './network.json';
-import { slots } from './facility';
+import { slots,facility } from './facility';
+import {orderChapters,type Chapter} from '../playback/chapters';
 import type { LayoutNode, ReplayBundle } from '../../types/replay';
 import type { ReplayState } from '../playback/replay';
+import { RouteInset } from './RouteInset';
 import { CameraRig } from './CameraRig';
 import { FacilityModel } from './FacilityModel';
 import { Dispatch, station } from './Dispatch';
 import { labels as stageLabels } from '../playback/journey';
 import type { Stage } from '../../types/shift';
 import { Picker } from './Picker';
-import { cutaway, faceSide, pickerName, point, shelfBase, slotSize, zones, type Point, type Layer, type View } from './facility';
+import { cutaway, faceSide, pickerName, routeColor, point, shelfBase, slotSize, zones, type Point, type Layer, type View } from './facility';
 
 interface Props {
   bundle: ReplayBundle;
@@ -25,15 +27,19 @@ interface Props {
   layer: Layer;
   expanded: boolean;
   labels: boolean;
+  guided?: boolean;
   preview?:boolean;
+  onZone?:(key:Chapter)=>void;
+  orderId?:string;
   eco?:boolean;
   stationFocus?: Stage;
+  parked?:boolean;
   onSelect: (id: string) => void;
   onView: (view: View) => void;
 }
 
-function Pin({ at, text, active, onClick, kind = '' }: {
-  at: Point; text: string; active?: boolean; onClick?: () => void; kind?: string;
+function Pin({ at, text, active, onClick, detail, kind = '' }: {
+  at: Point; text: string; detail?:string; active?: boolean; onClick?: () => void; kind?: string;
 }) {
   // A single DOM node per label avoids nested React roots when switching canvases.
   const surface = useThree(s=>s.gl.domElement);
@@ -52,8 +58,10 @@ function Pin({ at, text, active, onClick, kind = '' }: {
     pin.className='pin '+(active?'highlight ':'')+kind;
     const label=pin.firstElementChild as HTMLElement;
     label.textContent=text;
+    if(clickable)label.setAttribute('aria-label',text);
+    if(detail){const extra=document.createElement('small');extra.textContent=detail;label.appendChild(extra)}
     label.onclick=onClick??null;
-  },[pin,active,kind,text,onClick]);
+  },[pin,active,kind,text,onClick,detail,clickable]);
   useFrame(({camera,size})=>{
     projected.set(...at).project(camera);
     const x=(projected.x+1)*size.width/2, y=(1-projected.y)*size.height/2;
@@ -71,26 +79,28 @@ function Network({bundle}:{bundle:ReplayBundle}){
 }
 
 function RouteLine({ bundle, top }: { bundle: ReplayBundle; top: boolean }) {
-  // Draw each traversed edge once, even when several pickers share a route.
-  const paths = useMemo(() => {
-    const nodes = new Map(bundle.layout.nodes.map(node => [node.id, node]));
-    const segments = new Map<string, Point[]>();
-    for (const event of bundle.events) {
-      if (event.event_type !== 'MOVE_STARTED') continue;
-      const path = event.payload.path_node_ids;
-      for (let i = 1; i < path.length; i++) {
-        const ids = [path[i - 1], path[i]].sort();
-        segments.set(ids.join('/'), ids.map(id => point(nodes.get(id)!, 0.055)));
+  // Deduplicate shared segments within a picker. Keep the source coordinates intact.
+  const paths=useMemo(()=>{
+    const nodes=new Map(bundle.layout.nodes.map(node=>[node.id,node]));
+    const routes=new Map<string,Map<string,Point[]>>();
+    for(const event of bundle.events){
+      if(event.event_type!=='MOVE_STARTED')continue;
+      const id=bundle.summary.scenario.picker_count<=5?event.entity_id:'all';
+      const edges=routes.get(id)??new Map<string,Point[]>();
+      const path=event.payload.path_node_ids;
+      for(let i=1;i<path.length;i++){
+        const ids=[path[i-1],path[i]].sort();
+        edges.set(ids.join('/'),ids.map(key=>point(nodes.get(key)!,0.055)));
       }
+      routes.set(id,edges);
     }
-    return [...segments.values()].flat();
-  }, [bundle]);
-  if (!paths.length) return null;
-  return <>
-    <Line points={paths} segments color="#25efff" lineWidth={top ? 3.7 : 6}/>
-    {top&&<Line points={paths} segments color="#29edff" lineWidth={2.7} transparent
-      opacity={.55} depthTest={false} depthWrite={false} renderOrder={2}/>}
-  </>;
+    return [...routes].map(([id,edges])=>({id,points:[...edges.values()].flat()}));
+  },[bundle]);
+  return <>{paths.map(({id,points})=>points.length>0&&<group key={id}>
+    <Line points={points} segments color={routeColor(id)} lineWidth={top?3.7:6}/>
+    {top&&<Line points={points} segments color={routeColor(id)} lineWidth={2.7} transparent
+      opacity={.66} depthTest={false} depthWrite={false} renderOrder={2}/>}
+  </group>)}</>;
 }
 
 function Coverage({ report, layer, select }: {report: ShiftReport; layer: Layer; select: (id:string)=>void}) {
@@ -125,10 +135,11 @@ function Highlight({ node, color }: { node: LayoutNode; color: string }) {
   </mesh>;
 }
 
-function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, labels, preview, onSelect, onView, stationFocus }: Props) {
+function Twin({ eco, bundle, state, time, view, selected, pickerId, layer, expanded, labels, guided, preview, onZone, orderId, onSelect, onView, stationFocus, parked }: Props) {
   const top = view.mode === 'top' || view.mode==='overview';
   const picker = state.pickers.find(item => item.id === pickerId) ?? state.pickers[0];
-  const staging = bundle.layout.nodes.find(node => node.id === bundle.layout.staging_node_id)!;
+  const nodes=useMemo(()=>new Map(bundle.layout.nodes.map(n=>[n.id,n])),[bundle]);
+  const staging=nodes.get(bundle.layout.staging_node_id)!;
   const tasks = useMemo(()=>bundle.layout.locations.filter(location => location.access_node_id),[bundle]);
   const levels=useMemo(()=>{
     const map=new Map<string,typeof bundle.summary.initial_stock>();
@@ -145,8 +156,8 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
   }
   const focus = view.mode === 'follow' || view.mode === 'rack';
   const stock = layer === 'stock';
-  const cut = stationFocus?undefined:cutaway(view, selected, picker?.position);
-  const cell = stationFocus?station(stationFocus,time):undefined;
+  const cut = stationFocus||parked?undefined:cutaway(view, selected, picker?.position);
+  const cell = stationFocus?station(stationFocus,time):parked?{x:-4.766,z:2.41}:undefined;
   const outbound = 'waves' in bundle.summary.scenario && bundle.summary.scenario.outbound_enabled;
   const aisle = view.mode === 'follow' && picker?.position.x !== 403 && Math.abs(picker.position.y-selected.y)<65;
   const report = bundle.summary.report;
@@ -154,24 +165,36 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
   const queueLabel=picker?.phase==='waiting'?picker:firstWaiting;
   const overlay = layer==='heat'||layer==='traffic'||layer==='queue';
   const opposite = aisle && faceSide(selected.y) < 0;
+  const flow=report?.flow;
+  const {pick:first,unload:handoff,pack:packing,load:loading}=useMemo<Partial<ReturnType<typeof orderChapters>>>(()=>flow?orderChapters(flow,orderId):{},[flow,orderId]);
+  const handoffId=handoff?.staging??first?.staging??staging.id;
+  const rack=first?slots.get(first.location):tasks[0];
   const rackPin = point(selected, shelfBase[selected.level] + 1.12);
   rackPin[0] += 0.94 * faceSide(selected.y);
   return <>
-    <FacilityModel initial={bundle.summary.initial_stock} balances={state.remainingStock} onSelect={onSelect} cutX={cut?.x} upper={cut?.upper}
+    <FacilityModel eco={eco} inspectionRow={!cell&&(view.mode==='rack'||aisle)?selected.y:undefined}
+      nearSide={selected.x<403} initial={bundle.summary.initial_stock} balances={state.remainingStock} onSelect={onSelect} cutX={cut?.x} upper={cut?.upper}
       showReserve={view.mode === 'orbit' || (view.mode === 'rack' && selected.x === 403)} />
     {outbound&&report?.flow&&!preview&&<Dispatch pickers={state.pickers} flow={report.flow} time={time}
       packers={'waves' in bundle.summary.scenario?bundle.summary.scenario.packers??1:1}/>}
-    {cell&&stationFocus&&labels&&<Pin at={[cell.x,2.5,cell.z]} text={stageLabels[stationFocus.stage]+' · '+stationFocus.units+' unit'} active kind="mini"/>}
+    {cell&&stationFocus&&labels&&!guided&&<Pin at={[cell.x,2.5,cell.z]} text={stageLabels[stationFocus.stage]+' · '+stationFocus.units+' unit'} active kind="mini"/>}
     <CameraRig station={cell} view={view} picker={picker?.position} selected={selected} expanded={expanded} preview={preview} />
     {layer==='network'&&<Network bundle={bundle}/>}
     {layer==='route'&&picker?.movement&&<Line points={[point(picker.position,.097),...picker.movement.payload.path_node_ids.slice(
       Math.max(1,picker.movement.payload.path_node_ids.indexOf(picker.position.id)+1)
-    ).map(id=>point(bundle.layout.nodes.find(n=>n.id===id)!, .097))]} color="#ffb543" lineWidth={5} renderOrder={5} transparent depthTest={!top}/>}
+    ).map(id=>point(nodes.get(id)!, .097))]} color="#ffb543" lineWidth={5} renderOrder={5} transparent depthTest={!top}/>}
     {layer === 'route' && <RouteLine bundle={bundle} top={top} />}
     {report && overlay && <Coverage report={report} layer={layer} select={onSelect}/>}
+    {preview&&onZone&&<>
+      <Pin at={[-28,5,-19]} kind="site-tag storage-tag" text="Penyimpanan" detail={facility.blocks+' blok · '+facility.locations.toLocaleString('id-ID')+' lokasi'} onClick={()=>onZone('storage')}/>
+      {rack&&<Pin at={point(rack,5.4)} kind={'site-tag pick-tag'+(rack.y<850?' west':'')} text="Picking" detail={first?first.location+' · '+first.units+' unit':bundle.summary.kpis.visited_picking_locations+' lokasi'} onClick={()=>first?onZone('pick'):onSelect(rack.id)}/>}
+      <Pin at={point(nodes.get(handoffId)??staging,.6)} kind={'site-tag handoff-tag'+(handoffId==='CC-13'?' east':'')} text="Staging" detail={handoffId} onClick={()=>onZone(handoff?'unload':'storage')}/>
+      {packing&&<Pin at={[station(packing,packing.start).x,2,20]} text="Pengemasan" detail={packing.units+' unit'} kind="site-tag pack-tag" onClick={()=>onZone('pack')}/>}
+      {loading&&<Pin at={[-35,2,29]} text="Pengiriman" detail={loading.actor} kind="site-tag ship-tag" onClick={()=>onZone('load')}/>}
+    </>}
     {top && labels && (layer === 'route'||layer==='network') && zones.filter((_,i)=>view.mode==='top'||i===0||i===3||i===4).map(area =>
       <Pin key={area.title} at={[area.x, area.height, area.z]} text={area.title}
-        kind={'zone zone-'+zones.indexOf(area)} onClick={() => onView({mode: 'area', area})} />)}
+        detail={area===zones[0]?'7 blok rak':area===zones[4]&&loading?loading.actor:undefined} kind={'zone zone-'+zones.indexOf(area)} onClick={() => onView({mode: 'area', area})} />)}
     {labels && !cell && !overlay && (top || view.mode === 'orbit' || (view.mode === 'follow' && picker?.position.y > staging.y + 65)) &&
       <Pin at={point(staging, 0.3)} text={'Staging · '+staging.id} kind="staging" />}
     {top && labels && !overlay && 'waves' in bundle.summary.scenario && bundle.summary.scenario.second_staging &&
@@ -208,7 +231,7 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
       const foot: Point = [x + Math.cos(item.heading)*offset, .077, z-Math.sin(item.heading)*offset];
       return <group key={item.id}>
         <Picker bundle={bundle} picker={item} index={i} time={time} offset={offset} />
-        {item.phase==='picking' && labels && focus && item.id===pickerId &&
+        {item.phase==='picking' && labels && !guided && focus && item.id===pickerId &&
           <Pin at={[x,2.6,z]} text={(report?.flow?.picks.some(p=>p.picker===item.id&&time>=p.scan&&time<p.end)?'Pindai · ':'Ambil · ')+item.activeLocation}
             active kind="mini"/>}
         <mesh position={foot}
@@ -221,9 +244,9 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
             <mesh renderOrder={3}><circleGeometry args={[.93,24]}/>
               <meshBasicMaterial color="#0a334a" depthTest={false} depthWrite={false} transparent/></mesh>
             <mesh renderOrder={4}><circleGeometry args={[.58,24]}/>
-              <meshBasicMaterial color={item.phase==='waiting'?'#ffbc52':'#49f5f8'} depthTest={false} depthWrite={false} transparent/></mesh>
+              <meshBasicMaterial color={item.phase==='waiting'?'#ffbc52':routeColor(item.id)} depthTest={false} depthWrite={false} transparent/></mesh>
           </group>}
-        {preview && item.phase!=='done' && <Pin at={[foot[0]+offset*11,6.5,foot[2]]} kind={item.phase==='waiting'?'mini wait':'mini'} text={String(i+1)}/>}
+
         {item.phase!=='picking' && !cell && labels && !stock && !overlay && ((view.mode === 'follow' && item.id===picker?.id) ||
           (top && !!report && (item===queueLabel || (!queueLabel&&item.position.x!==403&&
             (item.id===picker?.id||state.pickers.length<=5)))) ||
@@ -235,19 +258,44 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
   </>;
 }
 
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+const outline=[...slots.values()].filter(s=>s.level===1).map(s=>'M'+s.y+' '+s.x+'h14v12h-14z').join('');
+function FloorPlan({bundle,state,onSelect}:Props){
+  return <div className="scene-error">
+    <svg className="plan" viewBox="-50 0 1560 800" role="img" aria-label="Denah gudang dan posisi picker">
+      <path d={outline} fill="#45627b"/>
+      <text x="90" y="50">A – G</text><text x="830" y="50">H – R</text>
+      <text x="550" y="440">Staging CC-08</text><text x="100" y="690">Pengiriman</text>
+      {bundle.layout.locations.filter(l=>l.access_node_id).map(l=><circle key={l.id} cx={l.y} cy={l.x} r="10" fill="#efb53d" onClick={()=>onSelect(l.id)}><title>{l.id}</title></circle>)}
+      {state.pickers.map(p=><circle key={p.id} cx={p.position.y} cy={p.position.x} r="13" fill="#45f4ed" stroke="#073243" strokeWidth="4"/>)}
+    </svg>
+    <span role="status">Mode 2D · WebGL tidak tersedia. Biru muda menunjukkan picker, kuning menunjukkan rak tujuan.</span>
+  </div>;
+}
+
+class SceneBoundary extends Component<{ children: ReactNode;fallback:ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() { return this.state.failed ?
-    <div className="scene-error" role="alert">Tampilan 3D gagal dimuat. Periksa dukungan WebGL dan muat ulang.</div> : this.props.children; }
+    this.props.fallback : this.props.children; }
 }
 
 export function WarehouseScene(props: Props) {
-  return <SceneBoundary>
+  const supported=useMemo(()=>{
+    try{
+      const context=document.createElement('canvas').getContext('webgl2');
+      context?.getExtension('WEBGL_lose_context')?.loseContext();
+      return !!context;
+    }catch{return false}
+  },[]);
+  if(!supported)return <FloorPlan {...props}/>;
+  const tracked=props.state.pickers.find(p=>p.id===props.pickerId);
+  return <SceneBoundary fallback={<FloorPlan {...props}/>}>
+    {tracked&&props.guided&&props.view.mode==='follow'&&!props.expanded&&<RouteInset bundle={props.bundle}
+      picker={tracked} focus={props.stationFocus} time={props.time} open={()=>props.onView({mode:'top'})}/>}
     <Canvas aria-label="Model gudang tiga dimensi" dpr={props.eco?.8:props.preview?1:[1, 1.4]} flat frameloop="demand"
       gl={{ antialias: true, powerPreference: 'high-performance' }} shadows={{type: PCFShadowMap, autoUpdate: false, needsUpdate: true}}
       camera={{ position: [0, 130, 24], fov: 36, near: 0.12, far: 4200 }}>
-      <color attach="background" args={['#45515d']} />
+      <color attach="background" args={['#0e1522']} />
       <Suspense fallback={null}><Twin {...props} /></Suspense>
     </Canvas>
   </SceneBoundary>;
