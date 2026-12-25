@@ -543,6 +543,103 @@
         }
       }
     },
+    "/api/v1/library/bulk/{action}": {
+      "get": {
+        "summary": "Preview Library Change",
+        "operationId": "preview_library_change_api_v1_library_bulk__action__get",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "archive_all",
+                "empty_trash"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrarySelection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Change Library",
+        "operationId": "change_library_api_v1_library_bulk__action__post",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "archive_all",
+                "empty_trash"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkConfirmation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrarySelection"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Selection changed"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/status": {
       "get": {
         "summary": "Status",
@@ -1163,6 +1260,26 @@
         ],
         "title": "Body_validate_csv_api_v1_pilot_validate_post"
       },
+      "BulkConfirmation": {
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision"
+          },
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "confirm"
+        ],
+        "title": "BulkConfirmation"
+      },
       "Capacity": {
         "properties": {
           "servers": {
@@ -1699,6 +1816,34 @@
           "level"
         ],
         "title": "LayoutNode"
+      },
+      "LibrarySelection": {
+        "properties": {
+          "runs": {
+            "type": "integer",
+            "title": "Runs"
+          },
+          "shifts": {
+            "type": "integer",
+            "title": "Shifts"
+          },
+          "favorites": {
+            "type": "integer",
+            "title": "Favorites"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs",
+          "shifts",
+          "favorites",
+          "revision"
+        ],
+        "title": "LibrarySelection"
       },
       "ModelScore": {
         "properties": {

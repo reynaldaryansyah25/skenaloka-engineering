@@ -1,4 +1,5 @@
 """Local experiment library. Only two internal SQL table names are accepted."""
+from hashlib import sha256
 import json
 import sqlite3
 from contextlib import closing
@@ -18,6 +19,69 @@ class Edit(BaseModel):
     archived: bool | None = None
 
 
+BulkAction = Literal["archive_all", "empty_trash"]
+
+
+class LibrarySelection(BaseModel):
+    runs: int
+    shifts: int
+    favorites: int
+    revision: str
+
+
+class BulkConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    revision: str = Field(pattern=r"^[a-f0-9]{64}$")
+    confirm: bool = Field(strict=True)
+
+
+class LibraryChanged(Exception):
+    """The selection no longer matches the records shown before confirmation."""
+
+
+def _selection(db, action: BulkAction) -> LibrarySelection:
+    # Include identities, not just counts. An archived run can be restored and
+    # another one archived between preview and confirmation in a second tab.
+    digest = sha256(action.encode())
+    counts = {"runs": 0, "shifts": 0}
+    favorites = 0
+    for table in counts:
+        for key, favorite in db.execute(
+            f"SELECT id, favorite FROM {table} WHERE archived=? ORDER BY id",
+            (action == "empty_trash",),
+        ):
+            counts[table] += 1
+            favorites += favorite
+            digest.update(json.dumps([table, key, favorite]).encode())
+    return LibrarySelection(**counts, favorites=favorites, revision=digest.hexdigest())
+
+
+def preview_bulk(path, action: BulkAction) -> LibrarySelection:
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("BEGIN")
+        return _selection(db, action)
+
+
+def apply_bulk(path, action: BulkAction, confirmation: BulkConfirmation) -> LibrarySelection:
+    # Both tables belong to the local Engineering library. The static demo
+    # files and source data are never opened by these operations.
+    with closing(sqlite3.connect(path, timeout=10)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        snapshot = _selection(db, action)
+        if not confirmation.confirm or snapshot.revision != confirmation.revision:
+            raise LibraryChanged
+        for table in ("runs", "shifts"):
+            if action == "archive_all":
+                sql = f"UPDATE {table} SET archived=1 WHERE archived=0"
+            elif action == "empty_trash":
+                sql = f"DELETE FROM {table} WHERE archived=1"
+            else:
+                raise ValueError("Unknown library action")
+            if db.execute(sql).rowcount != getattr(snapshot, table):
+                raise LibraryChanged
+        return snapshot
+
+
 def migrate(db, table: Kind):
     assert table in ("runs", "shifts")
     db.execute("BEGIN IMMEDIATE")
@@ -31,11 +95,13 @@ def migrate(db, table: Kind):
 def listing(path, table: Kind, archived: bool, offset: int, search: str):
     assert table in ("runs", "shifts")
     summary = "trial" if table == "shifts" else "summary"
-    with closing(sqlite3.connect(path)) as db:
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("BEGIN")
+        total = db.execute(f"SELECT COUNT(*) FROM {table} WHERE archived=?", (archived,)).fetchone()[0]
         rows = db.execute(f"""SELECT id,label,notes,favorite,{summary} FROM {table}
             WHERE archived=? AND instr(lower(id||' '||label||' '||notes),lower(?))>0
             ORDER BY favorite DESC,rowid DESC LIMIT 21 OFFSET ?""", (archived, search, offset)).fetchall()
-    return dict(more=len(rows)>20, items=[
+    return dict(total=total, more=len(rows)>20, items=[
         dict(id=i, label=name, notes=notes, favorite=bool(fav), result=json.loads(summary))
         for i, name, notes, fav, summary in rows[:20]])
 

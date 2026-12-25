@@ -4,7 +4,10 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query
 
-from ...infrastructure.persistence.library import Edit, Kind, listing, update
+from ...infrastructure.persistence.library import (
+    BulkAction, BulkConfirmation, Edit, Kind, LibraryChanged, LibrarySelection,
+    apply_bulk, listing, preview_bulk, update,
+)
 from ...agent.tools import Assistant, AssistantUnavailable
 from ...application.engineering import Engineering
 from ...contracts.engineering import AssistantAnswer, AssistantRequest, EngineeringStatus, RunRequest
@@ -22,6 +25,19 @@ def create_router(engineering: Engineering, assistant: Assistant, forecast_path:
     @router.post("/library/{kind}")
     def edit_library(kind: Kind, edit: Edit):
         return {"changed": update(engineering.store.path, kind, edit)}
+
+    @router.get("/library/bulk/{action}")
+    def preview_library_change(action: BulkAction) -> LibrarySelection:
+        return preview_bulk(engineering.store.path, action)
+
+    @router.post("/library/bulk/{action}", responses={409: {"description": "Selection changed"}})
+    def change_library(action: BulkAction, confirmation: BulkConfirmation) -> LibrarySelection:
+        try:
+            return apply_bulk(engineering.store.path, action, confirmation)
+        except LibraryChanged as error:
+            raise HTTPException(status_code=409, detail=(
+                "Konfirmasi tidak sesuai dengan isi riwayat saat ini. Periksa kembali jumlah simulasi."
+            )) from error
 
     @router.get("/status")
     def status() -> EngineeringStatus:
