@@ -7,6 +7,7 @@ from pathlib import Path
 from ..contracts.shift import Policy, Recommendation, ShiftReplay, ShiftRequest, Trial
 from ..infrastructure.persistence.runs import RunNotFound
 from ..simulation.shift import simulate
+from ..ml.picking import preview, record_estimate
 
 
 def trial(run: ShiftReplay) -> Trial:
@@ -32,7 +33,10 @@ class Shifts:
                            [(r.summary.run_id, trial(r).model_dump_json(), r.model_dump_json()) for r in runs])
 
     def run(self, request: ShiftRequest):
+        estimate = preview(request).prediction
         replay = simulate(request)
+        if estimate and replay.summary.kpis.delivered_units == 24:
+            record_estimate(estimate, replay)
         self.save([replay])
         return replay
 
@@ -85,7 +89,7 @@ def experiment_options(req: ShiftRequest) -> list[ShiftRequest]:
                   dict(strategy="two_opt", picker_count=min(24, req.picker_count + 1)),
                   dict(strategy="two_opt", slotting=True)):
         candidate = req.model_copy(update=delta)
-        if candidate.slotting and candidate.stock_policy == "alternate":
+        if candidate.slotting and candidate.stock_policy in ("alternate", "replenish"):
             continue
         if candidate not in options:
             options.append(candidate)

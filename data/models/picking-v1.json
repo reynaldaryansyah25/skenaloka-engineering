@@ -1,0 +1,175 @@
+{
+  "evaluation": {
+    "interval": {
+      "cutoff": "2023-09-15",
+      "calibration": 210,
+      "tested": 683,
+      "segments": {
+        "11–18": {
+          "radius_s": 50.4,
+          "count": 287,
+          "mae_s": 21.15,
+          "covered": 271,
+          "pooled": false
+        },
+        "19–24": {
+          "radius_s": 47.6,
+          "count": 150,
+          "mae_s": 25.13,
+          "covered": 127,
+          "pooled": false
+        },
+        "1–10": {
+          "radius_s": 31.1,
+          "count": 246,
+          "mae_s": 10.72,
+          "covered": 237,
+          "pooled": false
+        }
+      },
+      "groups": 85,
+      "hits": 81,
+      "regret_s": 0.29
+    },
+    "version": "picking-v1",
+    "dataset_sha256": "2c1873016fc150963d3df7d4c8adeb933d01900c6461fe776273d236babeaf81",
+    "catalog_sha256": "b2363de09026bc6b0996a9841407dfd228fb1b96f7c87a4d172b9768d1c40362",
+    "selected": "ridge",
+    "counts": {
+      "train": 3211,
+      "validation": 672,
+      "test": 893
+    },
+    "excluded": {
+      "blocked": 4122,
+      "outside_scope": 886
+    },
+    "dates": {
+      "train": [
+        "2023-01-05",
+        "2023-07-31"
+      ],
+      "validation": [
+        "2023-08-01",
+        "2023-08-31"
+      ],
+      "test": [
+        "2023-09-01",
+        "2023-10-19"
+      ]
+    },
+    "scores": {
+      "median": {
+        "validation_mae_s": 118.332,
+        "test_mae_s": 120.949,
+        "test_wape": 0.312273,
+        "test_p90_s": 243.08
+      },
+      "stops": {
+        "validation_mae_s": 65.641,
+        "test_mae_s": 67.075,
+        "test_wape": 0.173176,
+        "test_p90_s": 138.006
+      },
+      "distance_stops": {
+        "validation_mae_s": 20.027,
+        "test_mae_s": 21.007,
+        "test_wape": 0.054236,
+        "test_p90_s": 46.318
+      },
+      "ridge": {
+        "validation_mae_s": 17.726,
+        "test_mae_s": 18.442,
+        "test_wape": 0.047615,
+        "test_p90_s": 41.424
+      },
+      "lightgbm": {
+        "validation_mae_s": 17.883,
+        "test_mae_s": 18.275,
+        "test_wape": 0.047184,
+        "test_p90_s": 42.007
+      }
+    }
+  },
+  "parameters": {
+    "picker_count": 1,
+    "cart_capacity_units": 24,
+    "strategy": "source_order",
+    "dispatch": "batch",
+    "stock_policy": "provision",
+    "walking_speed_source_units_per_s": 10,
+    "pick_time_s_per_unit": 2,
+    "release_interval_s": 30,
+    "shift_duration_s": 28800,
+    "aisle_capacity": 2,
+    "staging_capacity": 1,
+    "unload_s": 8,
+    "lift_count": 1,
+    "lift_time_s": 15,
+    "break_after_s": 0,
+    "break_stagger_s": 0,
+    "break_duration_s": 900,
+    "closed": [],
+    "outbound": [],
+    "priority": [],
+    "slotting": false,
+    "outbound_enabled": false,
+    "active_wave_limit": 0,
+    "second_staging": false,
+    "adaptive_staging": false,
+    "stagger_s": 0,
+    "packing_stop_s": 0,
+    "packing_resume_after_s": 0,
+    "transfer_mode": "manual",
+    "agv_s": 14,
+    "transfer_s": 24,
+    "sort_s_per_unit": 2,
+    "qc_s_per_unit": 1.5,
+    "pack_s": 18,
+    "stage_s": 10,
+    "load_s": 12,
+    "packers": 1,
+    "pilot": []
+  },
+  "feature_names": [
+    "locations",
+    "blocks",
+    "tasks",
+    "high_tasks",
+    "span_x",
+    "span_y",
+    "max_level",
+    "manhattan"
+  ],
+  "intercept": 355.762690750545,
+  "coefficients": [
+    -8.496644806487895,
+    27.212156620377677,
+    7.591278484481488,
+    0.0,
+    -1.0321223184536827,
+    -1.738076979516376,
+    -0.2768832099760971,
+    119.09841387016773
+  ],
+  "center": [
+    11.167237620678916,
+    4.4534412955465585,
+    11.833073808782311,
+    0.0,
+    371.246963562753,
+    480.16318903768297,
+    1.939894113983183,
+    2761.6667704764873
+  ],
+  "scale": [
+    6.425511512167059,
+    2.314415945548218,
+    6.707589410715511,
+    1.0,
+    179.328613245246,
+    275.2382589445739,
+    0.23768291584156945,
+    1259.7298014535988
+  ]
+}

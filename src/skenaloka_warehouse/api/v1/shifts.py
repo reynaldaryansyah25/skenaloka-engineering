@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException, Query
 
 from ...application.shifts import Shifts
+from ...application.preflight import ShiftPreview, preflight
 from ...agent.diagnosis import Diagnosis, diagnose
 from ...agent.order_study import OrderStudy, StudyRequest, run_study
 from ...contracts.shift import PilotLine, Policy, Recommendation, ShiftReplay, ShiftRequest, Trial
@@ -11,6 +12,7 @@ from ...data.catalog import catalog
 from ...data.intelligence import OrderLinks, order_links
 from ...data.shift import parse_export, resolve
 from ...navigation.facility import Facility
+from ...ml.picking import Evaluation, Prediction, Verification, artifact, predict, verify
 
 
 def order_listing(data, wave):
@@ -26,6 +28,24 @@ def shift_router(service: Shifts):
     @router.post("/agent/order-study")
     def order_study(request: StudyRequest) -> OrderStudy:
         return run_study(service, request)
+
+    @router.post("/shifts/preview")
+    def preview_shift(request: ShiftRequest) -> ShiftPreview:
+        return preflight(request)
+
+    @router.get("/ml/picking")
+    def picking_evaluation() -> Evaluation:
+        return artifact().evaluation
+
+    @router.get("/ml/picking/{number}")
+    def picking_prediction(number: str) -> Prediction:
+        return predict(number)
+
+    @router.post("/ml/picking/{number}/verify", status_code=201)
+    def verify_prediction(number: str) -> Verification:
+        result, replay = verify(number)
+        service.save([replay])
+        return result
 
     @router.get("/catalog")
     def listing(q: str = Query("", max_length=40), status: Literal["all", "ready", "scenario", "blocked"] = "ready",

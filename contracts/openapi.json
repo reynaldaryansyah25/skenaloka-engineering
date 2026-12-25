@@ -43,6 +43,140 @@
         }
       }
     },
+    "/api/v1/shifts/preview": {
+      "post": {
+        "summary": "Preview Shift",
+        "operationId": "preview_shift_api_v1_shifts_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShiftPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ml/picking": {
+      "get": {
+        "summary": "Picking Evaluation",
+        "operationId": "picking_evaluation_api_v1_ml_picking_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evaluation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ml/picking/{number}": {
+      "get": {
+        "summary": "Picking Prediction",
+        "operationId": "picking_prediction_api_v1_ml_picking__number__get",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ml/picking/{number}/verify": {
+      "post": {
+        "summary": "Verify Prediction",
+        "operationId": "verify_prediction_api_v1_ml_picking__number__verify_post",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog": {
       "get": {
         "summary": "Listing",
@@ -1437,6 +1571,52 @@
         ],
         "title": "BulkConfirmation"
       },
+      "Calibration": {
+        "properties": {
+          "cutoff": {
+            "type": "string",
+            "title": "Cutoff"
+          },
+          "calibration": {
+            "type": "integer",
+            "title": "Calibration"
+          },
+          "tested": {
+            "type": "integer",
+            "title": "Tested"
+          },
+          "segments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "type": "object",
+            "title": "Segments"
+          },
+          "groups": {
+            "type": "integer",
+            "title": "Groups"
+          },
+          "hits": {
+            "type": "integer",
+            "title": "Hits"
+          },
+          "regret_s": {
+            "type": "number",
+            "title": "Regret S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cutoff",
+          "calibration",
+          "tested",
+          "segments",
+          "groups",
+          "hits",
+          "regret_s"
+        ],
+        "title": "Calibration"
+      },
       "Capacity": {
         "properties": {
           "servers": {
@@ -1699,6 +1879,87 @@
           "forecast_calendar_verified"
         ],
         "title": "EngineeringStatus"
+      },
+      "Evaluation": {
+        "properties": {
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Calibration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "dataset_sha256": {
+            "type": "string",
+            "title": "Dataset Sha256"
+          },
+          "catalog_sha256": {
+            "type": "string",
+            "title": "Catalog Sha256"
+          },
+          "selected": {
+            "type": "string",
+            "const": "ridge",
+            "title": "Selected"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Excluded"
+          },
+          "dates": {
+            "additionalProperties": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "object",
+            "title": "Dates"
+          },
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metrics"
+            },
+            "type": "object",
+            "title": "Scores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "dataset_sha256",
+          "catalog_sha256",
+          "selected",
+          "counts",
+          "excluded",
+          "dates",
+          "scores"
+        ],
+        "title": "Evaluation"
       },
       "ExperimentRequest": {
         "properties": {
@@ -2124,6 +2385,38 @@
           "revision"
         ],
         "title": "LibrarySelection"
+      },
+      "Metrics": {
+        "properties": {
+          "validation_mae_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Validation Mae S"
+          },
+          "test_mae_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Test Mae S"
+          },
+          "test_wape": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Test Wape"
+          },
+          "test_p90_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Test P90 S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "validation_mae_s",
+          "test_mae_s",
+          "test_wape",
+          "test_p90_s"
+        ],
+        "title": "Metrics"
       },
       "ModelScore": {
         "properties": {
@@ -3035,6 +3328,111 @@
         ],
         "title": "PilotLine"
       },
+      "PlanSummary": {
+        "properties": {
+          "requested": {
+            "type": "integer",
+            "title": "Requested"
+          },
+          "reserved": {
+            "type": "integer",
+            "title": "Reserved"
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "blocked_access": {
+            "type": "integer",
+            "title": "Blocked Access"
+          },
+          "short_stock": {
+            "type": "integer",
+            "title": "Short Stock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "requested",
+          "reserved",
+          "trips",
+          "added",
+          "blocked_access",
+          "short_stock"
+        ],
+        "title": "PlanSummary"
+      },
+      "Prediction": {
+        "properties": {
+          "range_s": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range S"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "estimated_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Estimated S"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "dataset_sha256": {
+            "type": "string",
+            "title": "Dataset Sha256"
+          },
+          "added_units": {
+            "type": "integer",
+            "title": "Added Units"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Inputs"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "estimated_s",
+          "model",
+          "dataset_sha256",
+          "added_units",
+          "inputs",
+          "scenario"
+        ],
+        "title": "Prediction"
+      },
       "Provenance": {
         "properties": {
           "engine": {
@@ -3511,6 +3909,95 @@
           "final_stock"
         ],
         "title": "RunSummary"
+      },
+      "Segment": {
+        "properties": {
+          "radius_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Radius S"
+          },
+          "count": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Count"
+          },
+          "mae_s": {
+            "type": "number",
+            "title": "Mae S"
+          },
+          "covered": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Covered"
+          },
+          "pooled": {
+            "type": "boolean",
+            "title": "Pooled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "radius_s",
+          "count",
+          "mae_s",
+          "covered",
+          "pooled"
+        ],
+        "title": "Segment"
+      },
+      "ShiftPreview": {
+        "properties": {
+          "prediction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Prediction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Error"
+          },
+          "test_mae_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Mae S"
+          }
+        },
+        "type": "object",
+        "title": "ShiftPreview"
       },
       "ShiftReplay": {
         "properties": {
@@ -4238,6 +4725,33 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Verification": {
+        "properties": {
+          "prediction": {
+            "$ref": "#/components/schemas/Prediction"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "absolute_error_s": {
+            "type": "number",
+            "title": "Absolute Error S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prediction",
+          "run_id",
+          "duration_s",
+          "absolute_error_s"
+        ],
+        "title": "Verification"
       },
       "WaveAssigned": {
         "properties": {
