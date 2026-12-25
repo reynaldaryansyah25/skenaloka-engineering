@@ -19,7 +19,16 @@ class ModelScore(BaseModel):
     wape: float | None
 
 
+class EvaluationPoint(BaseModel):
+    day: date
+    actual: int
+    estimates: dict[str, float]
+
+
 class ForecastReport(BaseModel):
+    validation_days: int = 0
+    validation_scores: list[ModelScore] = []
+    history: list[EvaluationPoint] = []
     status: Literal["calendar_unverified", "insufficient_data", "ready"]
     observed_days: int
     missing_days: int
@@ -56,7 +65,8 @@ def evaluate_forecast(path: Path, *, calendar_verified: bool = False) -> Forecas
     features = [_features(day, units[index - 7:index]) for index, day in enumerate(days) if index >= 7]
     targets = units[7:]
     cutoff = int(observed * 0.8) - 7
-    errors: dict[str, list[float]] = {"mean_7": [], "ridge": []}
+    validation = int(observed * 0.60) - 7
+    history = []
     model = make_pipeline(StandardScaler(), Ridge(alpha=1.0))
     boost = None
     if os.getenv("SKENALOKA_BOOST") == "1":
@@ -64,19 +74,30 @@ def evaluate_forecast(path: Path, *, calendar_verified: bool = False) -> Forecas
         from lightgbm import LGBMRegressor
         boost = LGBMRegressor(n_estimators=35, num_leaves=6, min_child_samples=6, n_jobs=1,
                               random_state=33871, verbosity=-1)
-        errors["lightgbm"] = []
-    for index in range(cutoff, len(targets)):
+    for index in range(validation, len(targets)):
         model.fit(features[:index], targets[:index])
+        estimates = {"mean_7": features[index][1],
+                     "ridge": max(0.0, float(model.predict([features[index]])[0]))}
         if boost is not None:
             boost.fit(np.asarray(features[:index]), targets[:index])
             prediction = boost.booster_.predict(np.asarray([features[index]]), num_threads=1)[0]
-            errors["lightgbm"].append(abs(max(0.0, float(prediction)) - targets[index]))
-        errors["mean_7"].append(abs(features[index][1] - targets[index]))
-        errors["ridge"].append(abs(max(0.0, float(model.predict([features[index]])[0])) - targets[index]))
-    denominator = sum(targets[cutoff:])
-    scores = [ModelScore(name=name, mae=mean(values), wape=sum(values) / denominator if denominator else None)
-              for name, values in errors.items()]
-    best = min(scores, key=lambda score: score.mae).name
+            estimates["lightgbm"] = max(0.0, float(prediction))
+        history.append(EvaluationPoint(day=days[index+7], actual=targets[index], estimates=estimates))
+
+    def evaluate(points):
+        denominator = sum(row.actual for row in points)
+        scores = []
+        for name in points[0].estimates:
+            errors = [abs(row.estimates[name]-row.actual) for row in points]
+            scores.append(ModelScore(name=name, mae=mean(errors), wape=sum(errors)/denominator if denominator else None))
+        return scores
+
+    # Freeze the comparison rule on earlier observations. The final fifth
+    # is used only for rolling one-step evaluation, never model selection.
+    split = cutoff - validation
+    validation_scores = evaluate(history[:split])
+    best = min(validation_scores, key=lambda score: score.mae).name
+    scores = evaluate(history[split:])
     blockers = []
     if missing:
         blockers.append(f"Konfirmasi {missing} hari tanpa catatan. Hari kosong belum tentu nol pesanan.")
@@ -87,7 +108,8 @@ def evaluate_forecast(path: Path, *, calendar_verified: bool = False) -> Forecas
         status="ready" if qualified else "calendar_unverified", observed_days=observed,
         missing_days=missing, test_days=len(targets) - cutoff, scores=scores, selected_model=best,
         first_test_date=days[cutoff+7], last_observation=days[-1], blockers=blockers,
-        typical_error_units=min(s.mae for s in scores),
+        validation_days=split, validation_scores=validation_scores, history=history[split:],
+        typical_error_units=next(s.mae for s in scores if s.name == best),
     )
     if qualified:
         report.next_date = days[-1] + timedelta(days=1)

@@ -4,9 +4,13 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException, Query
 
 from ...application.shifts import Shifts
+from ...application import pilot
 from ...application.preflight import ShiftPreview, preflight
 from ...agent.diagnosis import Diagnosis, diagnose
 from ...agent.order_study import OrderStudy, StudyRequest, run_study
+from ...optimization.risk import Risk, Stress, evaluate
+from ...optimization.staffing import Staffing, Comparison, compare
+from ...optimization.sensitivity import sensitivity, Sensitivity
 from ...contracts.shift import PilotLine, Policy, Recommendation, ShiftReplay, ShiftRequest, Trial
 from ...data.catalog import catalog
 from ...data.intelligence import OrderLinks, order_links
@@ -28,6 +32,14 @@ def shift_router(service: Shifts):
     @router.post("/agent/order-study")
     def order_study(request: StudyRequest) -> OrderStudy:
         return run_study(service, request)
+
+    @router.post("/studies/risk")
+    def risk(request: Stress) -> Risk:
+        return evaluate(request)
+
+    @router.post("/studies/staffing")
+    def workforce(request: Staffing) -> Comparison:
+        return compare(request)
 
     @router.post("/shifts/preview")
     def preview_shift(request: ShiftRequest) -> ShiftPreview:
@@ -92,6 +104,13 @@ def shift_router(service: Shifts):
                     break
         return results
 
+    @router.post("/pilot/reconcile")
+    def compare_wms(request: pilot.Input) -> pilot.Report:
+        try:
+            return pilot.reconcile(request)
+        except (ValueError, csv.Error, OverflowError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
     @router.post("/pilot/validate")
     def validate_csv(content: str = Body(embed=True, max_length=100000)) -> list[PilotLine]:
         try:
@@ -117,6 +136,10 @@ def shift_router(service: Shifts):
     @router.post("/shifts", status_code=201)
     def create(request: ShiftRequest) -> ShiftReplay:
         return service.run(request)
+
+    @router.post("/shifts/sensitivity")
+    def analyze_transfer(request: ShiftRequest) -> Sensitivity:
+        return sensitivity(request)
 
     @router.post("/shifts/optimize")
     def optimize(request: ShiftRequest) -> Recommendation:

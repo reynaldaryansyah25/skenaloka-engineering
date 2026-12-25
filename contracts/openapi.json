@@ -43,6 +43,82 @@
         }
       }
     },
+    "/api/v1/studies/risk": {
+      "post": {
+        "summary": "Risk",
+        "operationId": "risk_api_v1_studies_risk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Stress"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Risk"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/studies/staffing": {
+      "post": {
+        "summary": "Workforce",
+        "operationId": "workforce_api_v1_studies_staffing_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Staffing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/shifts/preview": {
       "post": {
         "summary": "Preview Shift",
@@ -382,6 +458,44 @@
         }
       }
     },
+    "/api/v1/pilot/reconcile": {
+      "post": {
+        "summary": "Compare Wms",
+        "operationId": "compare_wms_api_v1_pilot_reconcile_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Input"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/skenaloka_warehouse__application__pilot__Report"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pilot/validate": {
       "post": {
         "summary": "Validate Csv",
@@ -552,6 +666,44 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Diagnosis"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/sensitivity": {
+      "post": {
+        "summary": "Analyze Transfer",
+        "operationId": "analyze_transfer_api_v1_shifts_sensitivity_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShiftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sensitivity"
                 }
               }
             }
@@ -1703,6 +1855,55 @@
         ],
         "title": "CompareRequest"
       },
+      "Comparison": {
+        "properties": {
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array",
+            "title": "Options"
+          },
+          "recommended": {
+            "type": "integer",
+            "title": "Recommended"
+          }
+        },
+        "type": "object",
+        "required": [
+          "options",
+          "recommended"
+        ],
+        "title": "Comparison"
+      },
+      "Delta": {
+        "properties": {
+          "batch": {
+            "type": "string",
+            "title": "Batch"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "observed_s": {
+            "type": "number",
+            "title": "Observed S"
+          },
+          "delta_s": {
+            "type": "number",
+            "title": "Delta S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "batch",
+          "phase",
+          "observed_s",
+          "delta_s"
+        ],
+        "title": "Delta"
+      },
       "Diagnosis": {
         "properties": {
           "run_id": {
@@ -1961,6 +2162,33 @@
         ],
         "title": "Evaluation"
       },
+      "EvaluationPoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "actual": {
+            "type": "integer",
+            "title": "Actual"
+          },
+          "estimates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Estimates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "actual",
+          "estimates"
+        ],
+        "title": "EvaluationPoint"
+      },
       "ExperimentRequest": {
         "properties": {
           "action": {
@@ -1982,6 +2210,27 @@
       },
       "ForecastReport": {
         "properties": {
+          "validation_days": {
+            "type": "integer",
+            "title": "Validation Days",
+            "default": 0
+          },
+          "validation_scores": {
+            "items": {
+              "$ref": "#/components/schemas/ModelScore"
+            },
+            "type": "array",
+            "title": "Validation Scores",
+            "default": []
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationPoint"
+            },
+            "type": "array",
+            "title": "History",
+            "default": []
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -2214,6 +2463,38 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Input": {
+        "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 100000,
+            "title": "Content"
+          },
+          "tolerance_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 86400.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario",
+          "content"
+        ],
+        "title": "Input"
       },
       "InspectRequest": {
         "properties": {
@@ -2664,6 +2945,102 @@
           "traffic_peak"
         ],
         "title": "Operations"
+      },
+      "Option": {
+        "properties": {
+          "pickers": {
+            "type": "integer",
+            "title": "Pickers"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "labor_s": {
+            "type": "number",
+            "title": "Labor S"
+          },
+          "amount_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Idr"
+          },
+          "per_order_idr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Order Idr"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "late_units": {
+            "type": "integer",
+            "title": "Late Units"
+          },
+          "on_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time"
+          },
+          "shipped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped"
+          },
+          "queue_s": {
+            "type": "number",
+            "title": "Queue S"
+          },
+          "output_sha256": {
+            "type": "string",
+            "title": "Output Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pickers",
+          "used",
+          "duration_s",
+          "labor_s",
+          "amount_idr",
+          "per_order_idr",
+          "pending",
+          "late_units",
+          "on_time",
+          "shipped",
+          "queue_s",
+          "output_sha256"
+        ],
+        "title": "Option"
       },
       "Order": {
         "properties": {
@@ -3544,184 +3921,6 @@
         ],
         "title": "ReplayBundle"
       },
-      "Report": {
-        "properties": {
-          "provenance": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Provenance"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "picking_proof": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PickingProof"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "operations": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Operations"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "variant": {
-            "type": "string",
-            "title": "Variant",
-            "default": ""
-          },
-          "parent_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parent Id"
-          },
-          "flow": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Fulfillment"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "allocations": {
-            "items": {
-              "$ref": "#/components/schemas/Allocation"
-            },
-            "type": "array",
-            "title": "Allocations",
-            "default": []
-          },
-          "corridors": {
-            "additionalProperties": {
-              "items": {
-                "prefixItems": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "integer"
-                  }
-                ],
-                "type": "array",
-                "maxItems": 2,
-                "minItems": 2
-              },
-              "type": "array"
-            },
-            "type": "object",
-            "title": "Corridors"
-          },
-          "waves": {
-            "items": {
-              "$ref": "#/components/schemas/WaveReport"
-            },
-            "type": "array",
-            "title": "Waves"
-          },
-          "resources": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/ResourceStats"
-            },
-            "type": "object",
-            "title": "Resources"
-          },
-          "workers": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/WorkerStats"
-            },
-            "type": "object",
-            "title": "Workers"
-          },
-          "heat": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "type": "object",
-            "title": "Heat"
-          },
-          "provisioned": {
-            "items": {
-              "$ref": "#/components/schemas/StockRecord"
-            },
-            "type": "array",
-            "title": "Provisioned"
-          },
-          "swaps": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Swaps"
-          },
-          "blocked_units": {
-            "type": "integer",
-            "title": "Blocked Units"
-          },
-          "at_cutoff_backlog": {
-            "type": "integer",
-            "title": "At Cutoff Backlog"
-          },
-          "overtime_s": {
-            "type": "number",
-            "title": "Overtime S"
-          },
-          "wait_s": {
-            "type": "number",
-            "title": "Wait S"
-          },
-          "bottleneck": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bottleneck"
-          },
-          "dataset": {
-            "type": "string",
-            "title": "Dataset"
-          }
-        },
-        "type": "object",
-        "required": [
-          "corridors",
-          "waves",
-          "resources",
-          "workers",
-          "heat",
-          "provisioned",
-          "swaps",
-          "blocked_units",
-          "at_cutoff_backlog",
-          "overtime_s",
-          "wait_s",
-          "bottleneck",
-          "dataset"
-        ],
-        "title": "Report"
-      },
       "ResourceStats": {
         "properties": {
           "visits": {
@@ -3742,6 +3941,111 @@
         },
         "type": "object",
         "title": "ResourceStats"
+      },
+      "Result": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "duration": {
+            "type": "number",
+            "title": "Duration"
+          },
+          "queue": {
+            "type": "number",
+            "title": "Queue"
+          },
+          "shipped": {
+            "type": "integer",
+            "title": "Shipped"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "constraint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "seconds",
+          "duration",
+          "queue",
+          "shipped",
+          "on_time",
+          "constraint"
+        ],
+        "title": "Result"
+      },
+      "Risk": {
+        "properties": {
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "spread_pct": {
+            "type": "integer",
+            "title": "Spread Pct"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "durations_s": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Durations S"
+          },
+          "median_s": {
+            "type": "number",
+            "title": "Median S"
+          },
+          "p90_s": {
+            "type": "number",
+            "title": "P90 S"
+          },
+          "overtime": {
+            "type": "integer",
+            "title": "Overtime"
+          },
+          "incomplete": {
+            "type": "integer",
+            "title": "Incomplete"
+          },
+          "worst": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seed",
+          "spread_pct",
+          "repeats",
+          "durations_s",
+          "median_s",
+          "p90_s",
+          "overtime",
+          "incomplete",
+          "worst"
+        ],
+        "title": "Risk"
       },
       "RunComparison": {
         "properties": {
@@ -3945,6 +4249,26 @@
           "pooled"
         ],
         "title": "Segment"
+      },
+      "Sensitivity": {
+        "properties": {
+          "manual": {
+            "$ref": "#/components/schemas/Result"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/Result"
+            },
+            "type": "array",
+            "title": "Samples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "manual",
+          "samples"
+        ],
+        "title": "Sensitivity"
       },
       "ShiftPreview": {
         "properties": {
@@ -4390,7 +4714,7 @@
             "title": "Final Stock"
           },
           "report": {
-            "$ref": "#/components/schemas/Report"
+            "$ref": "#/components/schemas/skenaloka_warehouse__contracts__shift__Report"
           }
         },
         "type": "object",
@@ -4431,6 +4755,48 @@
           "run_id"
         ],
         "title": "ShiftToolRequest"
+      },
+      "Staffing": {
+        "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          },
+          "hourly_idr": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Idr"
+          },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "fastest",
+              "economical"
+            ],
+            "title": "Objective",
+            "default": "fastest"
+          },
+          "max_pickers": {
+            "type": "integer",
+            "maximum": 8.0,
+            "minimum": 2.0,
+            "title": "Max Pickers",
+            "default": 4
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario"
+        ],
+        "title": "Staffing"
       },
       "Stage": {
         "properties": {
@@ -4529,6 +4895,40 @@
           "quantity"
         ],
         "title": "StockRecord"
+      },
+      "Stress": {
+        "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/ShiftRequest"
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed",
+            "default": 33871
+          },
+          "spread_pct": {
+            "type": "integer",
+            "maximum": 40.0,
+            "minimum": 0.0,
+            "title": "Spread Pct",
+            "default": 10
+          },
+          "repeats": {
+            "type": "integer",
+            "maximum": 32.0,
+            "minimum": 4.0,
+            "title": "Repeats",
+            "default": 12
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario"
+        ],
+        "title": "Stress"
       },
       "StudyRequest": {
         "properties": {
@@ -5002,6 +5402,242 @@
         },
         "type": "object",
         "title": "WorkerStats"
+      },
+      "skenaloka_warehouse__application__pilot__Report": {
+        "properties": {
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "input_sha256": {
+            "type": "string",
+            "title": "Input Sha256"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Delta"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "validation_mae_s": {
+            "type": "number",
+            "title": "Validation Mae S"
+          },
+          "bias_s": {
+            "type": "number",
+            "title": "Bias S"
+          },
+          "adjusted_mae_s": {
+            "type": "number",
+            "title": "Adjusted Mae S"
+          },
+          "within_tolerance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Tolerance"
+          },
+          "reordered": {
+            "type": "boolean",
+            "title": "Reordered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duration_s",
+          "input_sha256",
+          "rows",
+          "validation_mae_s",
+          "bias_s",
+          "adjusted_mae_s",
+          "within_tolerance",
+          "reordered"
+        ],
+        "title": "Report"
+      },
+      "skenaloka_warehouse__contracts__shift__Report": {
+        "properties": {
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Provenance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "picking_proof": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickingProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Operations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "variant": {
+            "type": "string",
+            "title": "Variant",
+            "default": ""
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "flow": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fulfillment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/Allocation"
+            },
+            "type": "array",
+            "title": "Allocations",
+            "default": []
+          },
+          "corridors": {
+            "additionalProperties": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Corridors"
+          },
+          "waves": {
+            "items": {
+              "$ref": "#/components/schemas/WaveReport"
+            },
+            "type": "array",
+            "title": "Waves"
+          },
+          "resources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ResourceStats"
+            },
+            "type": "object",
+            "title": "Resources"
+          },
+          "workers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/WorkerStats"
+            },
+            "type": "object",
+            "title": "Workers"
+          },
+          "heat": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Heat"
+          },
+          "provisioned": {
+            "items": {
+              "$ref": "#/components/schemas/StockRecord"
+            },
+            "type": "array",
+            "title": "Provisioned"
+          },
+          "swaps": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Swaps"
+          },
+          "blocked_units": {
+            "type": "integer",
+            "title": "Blocked Units"
+          },
+          "at_cutoff_backlog": {
+            "type": "integer",
+            "title": "At Cutoff Backlog"
+          },
+          "overtime_s": {
+            "type": "number",
+            "title": "Overtime S"
+          },
+          "wait_s": {
+            "type": "number",
+            "title": "Wait S"
+          },
+          "bottleneck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bottleneck"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "corridors",
+          "waves",
+          "resources",
+          "workers",
+          "heat",
+          "provisioned",
+          "swaps",
+          "blocked_units",
+          "at_cutoff_backlog",
+          "overtime_s",
+          "wait_s",
+          "bottleneck",
+          "dataset"
+        ],
+        "title": "Report"
       }
     }
   }

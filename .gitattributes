@@ -4,3 +4,5 @@ data/sample/pilot.csv text eol=lf
 apps/web/public/demo/pilot.csv text eol=lf
 *.glb binary
 *.json.gz binary
+data/sample/wms-synthetic.csv text eol=lf
+apps/web/public/demo/wms-synthetic.csv text eol=lf
