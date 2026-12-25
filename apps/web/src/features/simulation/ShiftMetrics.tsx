@@ -13,7 +13,7 @@ export function ShiftMetrics({report, layer, setLayer, onPicker}: {
     {report.variant&&<h3>{report.variant}</h3>}
     <p>Akumulasi seluruh simulasi · {report.dataset}</p>
     {!!report.allocations?.length&&<details open><summary>Alokasi ulang & kekurangan</summary>
-      {report.allocations.map((r,i)=><p key={i}>{r.wave} · {r.reference} / US {r.size} × {r.units}<br/>{r.original} → <b>{r.location??'Backlog'}</b> · {r.reason==='access'?'akses':'stok'}</p>)}
+      {report.allocations.map((r,i)=><p key={i}>{r.wave} · {r.reference} / US {r.size} × {r.units}<br/>{r.original} → <b>{r.location??'Backlog'}</b> · {r.reason==='access'?'akses':r.reason==='replenishment'?'tambahan sebelum shift':'stok'}</p>)}
     </details>}
     {report.flow?.stages.some(s=>s.stage==='transfer')&&<div className="op-box">
       <h3>Pengiriman simulasi</h3>

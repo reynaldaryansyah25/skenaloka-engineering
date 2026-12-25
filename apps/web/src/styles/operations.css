@@ -43,9 +43,6 @@
 .steps small{display:block}
 .steps button:is(:hover,[aria-current=true]){background:#73ebff15;border-radius:6px}
 .steps time{font-variant-numeric:tabular-nums}
-.tour-switch{display:flex;gap:5px}
-.tour-switch button{color:#d4eef5;padding:8px 5px;border-radius:7px;background:#233d54;flex:1;font-size:.77rem}
-.tour-switch button:hover{background:#306479}
 @media(max-width:1100px){.tour-launch{left:38%;max-width:33vw}}
 @media(max-width:820px){.tour-launch{left:50%;transform:translateX(-50%);top:auto;bottom:209px;max-width:94vw;padding:9px 13px;white-space:nowrap}
 .warehouse:has(.journey) .tour-launch{bottom:126px}}

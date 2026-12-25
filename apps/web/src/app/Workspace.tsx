@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api/client';
+import {timestamp} from './Playback';
 import { Box, Crosshair, Columns3, Layers3, MapPin, Package, Scan, Search, ShoppingCart, UserRound, X } from 'lucide-react';
 import type { ReplayState } from '../engine/playback/replay';
 import { facility, pickerName, slots, zones, type View } from '../engine/scene/facility';
@@ -50,14 +51,14 @@ export function Finder({ bundle, state, onView, onSelect, onPicker, engineering 
   const results = useMemo(() => {
     if (!open) return [];
     const choices = [
-      { name: 'Wave ' + bundle.summary.wave_number, extra: 'Tampak atas', action: () => onView({mode:'top'}) },
+      { name: 'Wave ' + bundle.summary.wave_number, extra: 'Top View', action: () => onView({mode:'top'}) },
       ...bundle.summary.initial_stock.map(item => ({
-        name: item.location_id, extra: item.reference + ' · ukuran ' + item.size, action: () => onSelect(item.location_id),
+        name: item.location_id, extra: item.reference + ' · size ' + item.size, action: () => onSelect(item.location_id),
       })),
       ...pickerIds.split(',').map(id => ({
         name: pickerName(id), extra: id, action: () => onPicker(id),
       })),
-      ...zones.map(area => ({name: area.title, extra: 'Zona', action: () => onView({mode:'area', area})})),
+      ...zones.map(area => ({name: area.title, extra: 'Zone', action: () => onView({mode:'area', area})})),
     ];
     const hits = choices.filter(choice => (choice.name + ' ' + choice.extra).toLowerCase().includes(text));
     if (text) {
@@ -69,7 +70,7 @@ export function Finder({ bundle, state, onView, onSelect, onPicker, engineering 
     }
     for (const row of inventory) {
       if (!hits.some(hit=>hit.name===row.location)) hits.push({name:row.location,
-        extra:row.reference+' · Stok sumber',action:()=>onSelect(row.location)});
+        extra:row.reference+' · Source stock',action:()=>onSelect(row.location)});
     }
     return hits;
   }, [bundle, text, open, pickerIds, onPicker, onSelect, onView,inventory]);
@@ -85,12 +86,12 @@ export function Finder({ bundle, state, onView, onSelect, onPicker, engineering 
   return <div className={`finder glass ${open ? 'open' : ''}`}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
     <Search />
-    <input aria-label="Cari rak, SKU, atau picker" placeholder="Cari rak, SKU, atau picker" value={query}
+    <input autoFocus aria-label="Search rack, SKU or picker" placeholder="Search rack, SKU or picker" value={query}
       onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
       onChange={event => { setOpen(true); setQuery(event.target.value); setHighlight(0); }}
       onKeyDown={event => {
         if (event.key === 'Escape') { setOpen(false); event.currentTarget.blur(); }
-        if (event.key === 'Enter' && open) choose(highlight);
+        if (event.key === 'Enter' && open) {event.preventDefault();choose(highlight);}
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           event.preventDefault();
           const next = Math.max(0, Math.min(results.length - 1, highlight + (event.key === 'ArrowDown' ? 1 : -1)));
@@ -102,7 +103,7 @@ export function Finder({ bundle, state, onView, onSelect, onPicker, engineering 
       {results.length ? results.map((item, index) =>
         <button key={item.name+item.extra} className={index === highlight ? 'current' : ''} onClick={() => choose(index)}>
           {item.name}<small>{item.extra}</small>
-        </button>) : <p>Lokasi atau tugas tidak ditemukan.</p>}
+        </button>) : <p>No matching locations or tasks.</p>}
     </div>}
   </div>;
 }
@@ -120,6 +121,7 @@ export function UnitChart({ targets, selected, onSelect }: { targets: Targets; s
 }
 
 interface Panels extends Selection {
+  analyze:()=>void;
   selected: string;
   view: View;
   pickerId: string;
@@ -129,7 +131,7 @@ interface Panels extends Selection {
   overview:()=>void;
 }
 
-export function Summary({ bundle, state, selected, view, pickerId, targets, onPicker, onView, finished, engineering, switchDemo, overview }: Panels) {
+export function Summary({ bundle, state, selected, view, pickerId, targets, onPicker, onView, finished, engineering, switchDemo, overview, analyze }: Panels) {
   const { wave_number, kpis } = bundle.summary;
   const shift = bundle.summary.report;
   const title = shift ? 'Shift · '+wave_number : 'Wave '+wave_number;
@@ -156,6 +158,8 @@ export function Summary({ bundle, state, selected, view, pickerId, targets, onPi
     { icon: Columns3, name: 'Lorong', value: facility.aisles },
   ];
   const progress = <div className="progress">
+    {shift?.picking_proof&&<p className="ml-timing">Estimasi hingga staging · {timestamp(Math.round(shift.picking_proof.estimated_s))}
+      {finished&&<><br/>Selesai {timestamp(Math.round(kpis.makespan_s))} · selisih {format.format(shift.picking_proof.absolute_error_s)} dtk</>}</p>}
     <div>Progres picking <b>{state.pickedUnits} / {kpis.ordered_units}</b></div>
     <progress max={kpis.ordered_units} value={state.pickedUnits} aria-label="Progres picking" />
     {shift && <p className="shift-live">{state.deliveredUnits} diserahkan · {state.pickers.filter(p=>p.phase==='waiting').length} mengantre
@@ -174,7 +178,7 @@ export function Summary({ bundle, state, selected, view, pickerId, targets, onPi
   </label>;
   return <>
     <section className="glass summary">
-      <h2>{focus ? (shift ? 'Ringkasan shift' : 'Ringkasan wave') : 'Ringkasan gudang'}</h2>
+      <h2 lang="en">{focus ? (shift ? 'Shift Overview' : 'Wave Overview') : 'Warehouse Overview'}</h2>
       {focus && <p>{title} · {wait?pickerName(pickerId):'Blok '+selected.split('-')[0]}</p>}
       <div className="stats">{items.map(({icon: Icon, name, value}) =>
         <div key={name}><Icon /><div>{name}<strong>{value}</strong></div></div>)}</div>
@@ -186,7 +190,7 @@ export function Summary({ bundle, state, selected, view, pickerId, targets, onPi
         <strong>{wait.payload.resource}</strong><p>{pickerName(pickerId)} · Wave {wait.payload.wave_number}</p>
         <dl><div><dt>Mulai antre</dt><dd>{format.format(tracked?.since??0)} dtk</dd></div>
           <div><dt>Durasi antrean</dt><dd>{format.format(wait.payload.duration_s)} dtk</dd></div></dl>
-        <button className="secondary-action" onClick={overview}>Kembali ke ringkasan</button>
+        <button className="secondary-action" onClick={overview} lang="en">Back to Overview</button>
       </section>:focus ?
       <section className="glass summary inspector">
         <h2>Inspeksi rak</h2>
@@ -204,7 +208,7 @@ export function Summary({ bundle, state, selected, view, pickerId, targets, onPi
         </button>
       </section> :
       <section className="glass summary wave">
-        <div className="wave-heading"><small>SIMULASI PICKING</small><button onClick={overview}>Ringkasan ↗</button></div>
+        <div className="wave-heading"><small>SIMULASI PICKING</small><button onClick={overview} lang="en">Overview</button></div>
         <h2>{title}</h2>
         <p>{shift ? bundle.summary.scenario.picker_count+' picker · '+kpis.ordered_units+' unit' : 'Blok M · Level 1 · '+kpis.ordered_units+' unit'}</p>
         <dl>
@@ -212,15 +216,21 @@ export function Summary({ bundle, state, selected, view, pickerId, targets, onPi
           <div><dt><MapPin />Lokasi picking</dt><dd>{targets.length}</dd></div>
         </dl>
         {progress}{selectPicker}
+        {shift&&<button className="text-btn" onClick={analyze}>Analisis shift</button>}
         <button className="primary-action" onClick={() => onView({ mode: 'follow' })}><Crosshair />Fokus ke picker</button>
         {switchDemo&&<button className="secondary-action quick-demo" onClick={switchDemo}><Layers3/>{shift?'Wave 33871':'Demo 3 wave'}</button>}
       </section>}
   </>;
 }
 
-export function Drawer({ title, onClose, children }: {title: string; onClose: () => void; children: React.ReactNode}) {
-  return <section className="glass drawer">
-    <div className="drawer-title"><h2>{title}</h2><button aria-label="Tutup panel" onClick={onClose}><X /></button></div>
+export function Drawer({ title, onClose, children, analysis }: {
+  title:string; onClose:()=>void; children:React.ReactNode; analysis?:string
+}) {
+  return <section className={'glass drawer'+(analysis?' analysis-drawer':'')}>
+    <div className="drawer-title" lang="en">
+      {analysis ? <div><h2>{title}</h2><small lang="id">{analysis}</small></div> : <h2>{title}</h2>}
+      <button aria-label="Close panel" onClick={onClose}><X /></button>
+    </div>
     {children}
   </section>;
 }

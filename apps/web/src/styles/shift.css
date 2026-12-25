@@ -37,14 +37,8 @@
 .workspace .unit-chart button { flex:1 0 1.62rem; }
 .workspace .shift-live { margin-top:.43rem; }
 .picker-choice select { max-width:80%; }
-.preview-shift { display:flex; align-items:center; gap:.55rem; border-radius:2rem; font-size:.9rem; height:calc(var(--bar) - 7px); padding:0 .95rem; }
-.preview-shift svg { color:var(--accent); }
-@media (max-width:1020px) { .preview-shift { display:none; } }
 @media (max-width:420px) {
   .workspace .transport select { padding-inline:.26rem; font-size:.78rem; }
   .workspace .transport button { padding:.12rem; }
   .workspace .transport span.clock { display:none; }
-}
-@media (max-width:360px) {
-  .rail { gap:.19rem; }
 }

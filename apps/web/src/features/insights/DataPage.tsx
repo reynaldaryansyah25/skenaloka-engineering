@@ -1,3 +1,6 @@
+import {DemandMap} from './WarehouseMaps';
+import {PickingEvaluation} from '../intelligence/Picking';
+import {ModelEvaluation} from './ModelEvaluation';
 import { useState } from 'react';
 import { ArrowRight, Database, FileWarning, PackageOpen, Boxes } from 'lucide-react';
 import { format } from '../../app/Workspace';
@@ -12,8 +15,9 @@ function Distribution({title,series,unit}:{title:string;series:Series;unit:strin
     </div>)}</div></section>;
 }
 
-export function DataPage({data,open,available}:{data:Insights;available:boolean;open:(target:'forecast'|'catalog'|'inventory')=>void}){
+export function DataPage({data,open,available,engineering}:{data:Insights;engineering:boolean;available:boolean;open:(target:'forecast'|'catalog'|'inventory')=>void}){
   const {catalog:c,stock}=data;
+  const [tab,setTab]=useState('Catalog');
   const [frequency,setFrequency]=useState(true);
   const [month,setMonth]=useState(()=>c.months.reduce((a,b)=>b[1]>a[1]?b:a)[0]);
   const max=Math.max(...c.months.map(([,n])=>n));
@@ -25,7 +29,11 @@ export function DataPage({data,open,available}:{data:Insights;available:boolean;
       [Boxes,'Lokasi penyimpanan',c.locations,c.references+' referensi produk'],[FileWarning,'Wave tertahan',c.statuses.blocked,c.withoutPicks+' tanpa picking'],
     ] as const).map(([Icon,title,n,label])=>
       <article key={title}><span><Icon/>{title}</span><strong>{f(n)}</strong><small>{label}</small></article>)}</div>
-    <div className="report-grid data-grid">
+    <div className="study-tabs" role="group" lang="en" aria-label="Data sections">
+      {['Catalog','Data Quality','Model Evaluation'].map(label=><button key={label} aria-pressed={tab===label} onClick={()=>setTab(label)}>{label}</button>)}
+    </div>
+    {tab==='Catalog'&&<div className="report-grid data-grid">
+      <DemandMap series={c.blocks}/>
       <section className="sheet">
         <div className="card-heading"><h2>Volume pesanan</h2><small>Unit per bulan</small></div>
         <div className="month-readout" aria-live="polite">{period(month)} <b>{f(c.months.find(([id])=>id===month)![1])} unit</b></div>
@@ -40,7 +48,7 @@ export function DataPage({data,open,available}:{data:Insights;available:boolean;
         <p>{f(c.missingRows)} baris picking tidak memiliki lokasi valid. Stok menggunakan konfigurasi Random Storage.</p>
         <button className="text-btn" onClick={()=>open('catalog')}>{available?'Jelajahi wave':'Buka contoh 3 wave'} <ArrowRight/></button>
       </section>
-      <Distribution title="Permintaan per blok" series={c.blocks} unit="Unit"/>
+
       <div className="sheet ref-sheet"><div className="metric-switch">
         <button aria-pressed={frequency} onClick={()=>setFrequency(true)}>Frekuensi per wave</button>
         <button aria-pressed={!frequency} onClick={()=>setFrequency(false)}>Jumlah unit</button>
@@ -53,18 +61,30 @@ export function DataPage({data,open,available}:{data:Insights;available:boolean;
         <p>{f(stock.delivered)} dari {f(stock.ordered)} unit diserahkan ketika {stock.waves} wave berbeda tanggal memakai saldo awal yang sama.</p>
         <button className="text-btn" onClick={()=>open('inventory')}>Buka studi kasus <ArrowRight/></button>
       </section>
-    </div>
-    <section className="sheet inspector"><div className="card-heading"><h2>Inspeksi kualitas data</h2><small>Sumber historis</small></div>
+    </div>}
+    {tab==='Data Quality'&&<section className="sheet inspector"><div className="card-heading"><h2>Inspeksi kualitas data</h2><small>Sumber historis</small></div>
       <p>{f(c.quality.invalid)} dari {f(c.quality.orders)} pesanan bermasalah. {f(c.statuses.blocked)} wave ditahan dari simulasi.
       Baris tanpa koordinat valid tetap dikecualikan sampai kode lokasi dipetakan.</p>
+      <h3>Verifikasi lokasi RC-01</h3>
+      <p>{f(c.quality.rc.rows)} baris di {f(c.quality.rc.waves)} wave. Untuk {f(c.quality.rc.review.length)} wave, hanya kode ini yang belum terpetakan. {f(c.quality.rc.other)} wave juga memiliki kendala lain.</p>
+      <p>Konfirmasi jenis area, posisi, akses dan saldo dengan pengelola gudang sebelum menghitung ulang kelayakan. Belum ada lokasi pengganti.</p>
+      <a className="text-btn" download="tinjauan-RC-01.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent('wave,location,status\n'+c.quality.rc.review.map(id=>id+',RC-01,blocked').join('\n'))}>Unduh daftar verifikasi RC-01</a>
       <details><summary>Periksa {f(c.missingRows)} baris tanpa lokasi valid</summary>
         <div className="quality-grid">{c.quality.unmapped.map(([id,n])=><div key={id}><b>{id}</b><span>{f(n)} baris</span></div>)}</div>
       </details>
       {available&&<button className="text-btn" onClick={()=>open('catalog')}>Periksa pesanan per wave <ArrowRight/></button>}
-    </section>
+    </section>}
+    {tab==='Model Evaluation'&&<>
+      <PickingEvaluation key={String(engineering)} engineering={engineering}/>
+      <section className="sheet">
+      <h2>Permintaan harian</h2>
+      <p className="data-note">Evaluasi historis · {c.calendar.missing} hari tanpa catatan. Konfirmasi kalender operasional sebelum menggunakan prediksi.</p>
+      <ModelEvaluation report={data.forecast}/>
+      </section>
+    </>}
     <div className="takeaway"><Database/><div><h3>Sumber dan cakupan data</h3>
       <p><a href={'https://doi.org/'+c.source} target="_blank" rel="noreferrer">Mendeley Data v1 · Rodrigo Furlan de Assis</a> · CC BY 4.0. Grafik permintaan mencakup wave yang lolos rekonsiliasi, termasuk yang memerlukan tambahan stok.</p></div>
-      <button className="text-btn" onClick={()=>open('forecast')}>Kelayakan ML <ArrowRight/></button>
+      <button className="text-btn" onClick={()=>open('forecast')}>Kelayakan prediksi harian <ArrowRight/></button>
     </div>
   </>;
 }
