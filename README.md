@@ -1,67 +1,60 @@
-# Skenaloka Engineering Systems
+# Skenaloka Engineering
 
-**v2.0.0 · Analitik industri, eksperimen operasional dan investigasi shift.** [Panduan fase 5–8](docs/releases/v2.0.md) · [Panduan fase 1–4, skenario, asumsi dan fungsi file](docs/releases/v1.4.md) ·  [Panduan UI 01–09, fungsi file, dan verifikasi](docs/releases/v1.0.md) · [Hasil eksperimen dan batas validasi](docs/releases/v1.0-rc.1.md)
+**Warehouse Digital Twin** adalah aplikasi simulasi gudang untuk menilai rute pengambilan barang, kebutuhan tenaga kerja, dan kesiapan pengiriman. Pengguna dapat menelusuri satu pesanan sampai ke dermaga muat atau membandingkan beberapa skenario kerja dengan permintaan yang sama.
 
-Intelligent Warehouse Digital Twin untuk eksperimen order picking. Python menjalankan aturan, rute, simulasi, dan penghitungan KPI. Browser menampilkan layout gudang dan memutar event Python. Sampel pertama adalah wave `33871`, dengan 24 unit di empat lokasi pada blok M kanan, level 1.
+![Overview menampilkan perjalanan empat unit pesanan 92053 dari tiga lokasi rak ke Dock 02](docs/assets/overview.jpg)
 
-Untuk tur singkat, buka [Eksperimen](http://127.0.0.1:8080/#eksperimen) lalu **Galeri demo 3D**. Pilih **Transfer AGV**, buka **Ringkasan**, lalu pilih **Tinjau Transfer di gudang**. Untuk menjalankan percobaan sendiri, gunakan **Simulasi shift → Kebijakan & gangguan**.
+## Contoh keputusan operasional
 
-## Menjalankan sistem
+**Apakah menambah satu picker mempercepat penyelesaian shift?** Pada tiga wave berisi 72 unit, perubahan urutan kunjungan rak memangkas durasi simulasi dari 743,2 menjadi 501,0 detik. Penambahan picker keempat tidak mempercepat pekerjaan karena hanya tiga picker yang menerima tugas.
 
-Siapkan Python 3.11+ dan Node.js 24. Dari root repositori, jalankan backend di terminal pertama.
+| Skenario | Picker | Jarak gabungan¹ | Durasi | Unit di staging |
+|---|---:|---:|---:|---:|
+| [Urutan sumber](apps/web/public/demo/source.json) | 3 | 11.544 | 743,2 detik | 72 |
+| [Rute terdekat dan 2-opt](apps/web/public/demo/shift.json) | 3 | 9.026 | 501,0 detik | 72 |
+| [Rute yang sama dengan empat picker](apps/web/public/demo/four.json) | 4 | 9.026 | 501,0 detik | 72 |
 
-```powershell
-python -m pip install -e .
-python -m uvicorn --factory skenaloka_warehouse.api.main:create_app --host 127.0.0.1 --port 8810
+¹ Jarak mengikuti satuan koordinat dataset. Ketiga skenario berakhir di staging. Selisih durasi 32,6% berlaku untuk konfigurasi ini. Pengukuran lapangan diperlukan untuk memperkirakan dampaknya di gudang nyata.
+
+## Menjalankan aplikasi
+
+Dari direktori utama repositori, jalankan Docker Compose.
+
+```sh
+docker compose up -d --build --wait
 ```
 
-Di terminal kedua, jalankan frontend dan buka `http://127.0.0.1:5173`.
+Buka [Skenaloka di localhost](http://127.0.0.1:8080/). Di **Overview**, pilih **Ikuti pesanan #92053** untuk melihat pengambilan empat unit dari tiga lokasi, serah terima di CC-08, pengemasan, dan pemuatan ke truk. Kunci API bersifat opsional.
 
-```powershell
-cd apps/web
-npm ci
-npm run dev -- --host 127.0.0.1
-```
+- **Demo Mode** memutar rekaman simulasi bawaan. Paket statis dapat disajikan melalui HTTP tanpa Python atau basis data.
+- **Engineering** menjalankan simulasi baru melalui API lokal, membandingkan skenario, dan menyimpan hasil di SQLite. Mode ini ditujukan untuk satu pengguna di mesin lokal.
 
-**Public Demo** membuka gudang 3D. Halaman Ringkasan, Eksperimen, dan Data & wave memakai dua replay satu wave, enam pembanding shift, dan galeri berisi sembilan studi kasus dari Python. **Engineering** membuka Ringkasan dan menyediakan simulasi, katalog, riwayat SQLite, evaluasi ML, dan asisten melalui `/api/v1`. Buat versi lengkap dengan `npm run build`. Untuk publikasi mandiri, jalankan `npm run build:demo` di `apps/web` dan sajikan isi `apps/web/dist-demo/` melalui HTTP. Versi publik ini menyembunyikan kontrol yang bergantung pada API.
+Panduan [instalasi, pengujian, dan pemeliharaan](docs/pengoperasian.md) mencakup cara menjalankan aplikasi tanpa Docker dan menyiapkan paket demo statis.
 
-Alternatif lokal dengan Docker Compose dan Nginx, dari root repo.
+## Ruang kerja
 
-```powershell
-docker compose up --build -d
-```
+| Menu | Kegunaan |
+|---|---|
+| [Overview](http://127.0.0.1:8080/#ringkasan) | Membaca hasil simulasi, cakupan data, dan status pesanan. |
+| [3D Warehouse](http://127.0.0.1:8080/#gudang) | Mengikuti picker, meninjau antrean, dan memeriksa lokasi rak pada waktu tertentu. |
+| [Guided Tour](http://127.0.0.1:8080/#galeri) | Menelusuri perjalanan pesanan melalui rangkaian sudut kamera. |
+| [Scenario Analysis](http://127.0.0.1:8080/#eksperimen) | Membandingkan alternatif rute, kapasitas, dan penanganan kekurangan stok. |
+| [Simulation](http://127.0.0.1:8080/#simulasi/shift) | Mengatur wave, sumber daya, kebijakan stok, dan proses pengiriman. |
+| [Data Catalog](http://127.0.0.1:8080/#data) | Memeriksa kelayakan wave, hubungan pesanan dengan SKU, dan data uji. |
 
-Buka `http://127.0.0.1:8080`. SQLite disimpan pada volume `engineering-runs`. Backend lokal juga menyajikan dokumentasi interaktif di `http://127.0.0.1:8810/docs` bila dijalankan langsung.
+## Dokumentasi
 
-## Menjelajahi gudang 3D
+| Panduan | Isi |
+|---|---|
+| [Operasi gudang](docs/operasi-gudang.md) | Alur pesanan, contoh eksperimen, definisi KPI, dan penelusuran selisih. |
+| [Arsitektur sistem](docs/arsitektur.md) | Aliran data, tanggung jawab modul Python dan web, kontrak, serta penyimpanan. |
+| [Data dan validasi](docs/data.md) | Sumber data, rekonsiliasi SKU, sampel 24 unit, batas waktu historis, dan CSV pilot. |
+| [Model dan analisis](docs/analisis.md) | Optimasi, evaluasi prediksi, analisis pesanan, dan asisten opsional. |
+| [Referensi API](docs/api.md) | Operasi HTTP, contoh permintaan, validasi, dan pengelolaan riwayat. |
+| [Pengoperasian](docs/pengoperasian.md) | Konfigurasi, build, pengujian, pencadangan, dan pemecahan masalah. |
 
-1. Gudang terbuka di **00:00**. Pilih **Demo terpandu** untuk mengikuti pesanan 92053 sampai pengiriman. Di panel pesanan, bandingkan **Stok awal** dan **Rak alternatif**. Pilih **Skenario wave → Baseline** untuk memeriksa wave 33871.
-2. Klik penunjuk waktu berjalan untuk kembali ke **00:00** di `CC-08`. Pilih putar, atur kecepatan, atau geser waktu. Di akhir replay, panel menunjukkan **24/24 unit diserahkan**.
-3. Pilih **Stok** untuk memeriksa saldo per lokasi atau **Aktivitas** untuk melompat ke suatu event. Pencarian menerima kode lokasi, SKU, dan nama picker. Pada ponsel, buka panel informasi dari menu kanan atas.
-4. Gunakan menu kamera di kiri bawah untuk melihat denah, mengorbit, mengikuti picker, atau memeriksa rak. Pilih **Mode Demo** lalu **Engineering** untuk menjalankan skenario melalui API lokal.
+## Sumber dan cakupan
 
-Denah memuat 2.292 lokasi di empat level. Baseline `33871` melayani empat lokasi. Pilih **Demo 3 wave** atau **Skenario wave → Shift multi-zona** untuk demo 72 unit. Pilih **Simulasi shift** di ikon kalender pada bilah alat untuk membuka katalog dan menjalankan eksperimen. [Peta file visualisasi dan sumber aset](docs/implementation.md#tahap-5--replay-gudang-3d)
+Katalog berasal dari [Order Picking Dataset from a Warehouse of a Footwear Manufacturing Company](https://doi.org/10.17632/pf2w725pw3.1) karya Rodrigo Furlan de Assis, Mendeley Data v1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Skenaloka menyeleksi, menormalisasi, dan mengagregasi data tersebut. [Catatan sumber dan atribusi](docs/data.md) mencantumkan transformasi dan aset visual.
 
-## Eksperimen dan AI
-
-Scenario Lab mendukung satu hingga lima picker, kapasitas troli, kecepatan jalan, durasi per unit, dan strategi rute. Rute alternatif mengunjungi sisi terjauh lebih dulu. Untuk geometri wave `33871`, alternatif itu mengubah urutan pengambilan, dengan jarak dan durasi yang tetap setara untuk satu picker.
-
-Forecast menampilkan backtest kronologis untuk rata-rata tujuh observasi dan Ridge. Docker juga menjalankan LightGBM. Untuk mengaktifkannya secara lokal, pasang `python -m pip install -e '.[forecast]'` dan setel `SKENALOKA_BOOST=1`. Kalender histori publik belum terverifikasi. Untuk data harian yang lengkap dan telah dikonfirmasi, setel `SKENALOKA_FORECAST_DATA` ke CSV dengan kolom `date,units` dan `SKENALOKA_CALENDAR_VERIFIED=1` pada backend yang dijalankan langsung.
-
-Asisten lokal dapat membaca kondisi, membuat run, dan membandingkan run. Untuk mode chat LLM, konfigurasikan `SKENALOKA_LLM_API_KEY` dan `SKENALOKA_LLM_MODEL` pada backend. `SKENALOKA_LLM_BASE_URL` opsional untuk provider yang kompatibel dengan Chat Completions. Docker Compose membaca variabel tersebut dari lingkungan atau `.env` lokal. Jawaban model membawa bukti tool dan ID run yang dikembalikan engine. [Dokumentasi function calling](https://developers.openai.com/api/docs/guides/function-calling)
-
-## Verifikasi dan alur belajar
-
-```powershell
-python -m pip install -e '.[test]'
-python -m pytest
-python -m skenaloka_warehouse.experiments.publish_demo
-cd apps/web
-npm test
-npm run build
-npm run build:demo
-npx playwright install chromium
-npm run test:e2e
-```
-
-Aktifkan `SKENALOKA_TEST_ENGINEERING=1` pada backend uji dengan SQLite terpisah. Tes Engineering menyimpan eksperimen dan menguji pemulihan. [Roadmap](docs/roadmap.md) · [Peta implementasi dan fungsi file](docs/implementation.md) · [Kontrak API](docs/api/engineering.md) · [Sumber dataset](docs/dataset/source-audit.md)
+Data historis mencakup pesanan dan tugas picking. Waktu gerak, antrean, pengemasan, serta pemuatan berasal dari model simulasi. Tampilan 3D memutar hasil perhitungan tersebut. Aplikasi tidak terhubung langsung ke perangkat gudang atau sistem pengiriman.

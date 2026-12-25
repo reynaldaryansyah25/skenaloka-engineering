@@ -1,0 +1,26 @@
+{
+  "duration_ms": 66005.2,
+  "startTime": 6.82119999998212,
+  "endTime": 268.4,
+  "p95_submission_gap_ms": 7.100000000002183,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F99) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "canvas": [
+    1920,
+    1080
+  ],
+  "frames": 9249,
+  "submitted_frames": 9091,
+  "submissions_per_second": 137.73157266397195,
+  "browser_raf_per_second": 140.1253234593638,
+  "p95_frame_ms": 7.100000000000364,
+  "ready_ms": 5361,
+  "context_losses": 0,
+  "heap_delta_bytes": 29759221,
+  "eco": false,
+  "scene": "order",
+  "end_status": "Dikirim\n\nCT-92053 · 4 unit"
+}
