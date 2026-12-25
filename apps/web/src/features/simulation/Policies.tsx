@@ -3,7 +3,7 @@ import type {Policy,ShiftInput} from '../../types/shift';
 
 const options:Record<Policy,string>={
   storage:'Penyimpanan', release:'Rilis terjadwal dan dinamis', staging:'Satu dan dua staging',
-  schedule:'Jadwal mulai picker', disruption:'Gangguan packing', transfer:'Manual dan AGV'
+  adaptive:'Staging tetap dan adaptif', schedule:'Jadwal mulai picker', disruption:'Gangguan packing', transfer:'Manual dan AGV'
 };
 export function Policies({config:c,change,compare}:{
   config:ShiftInput;change:(d:Partial<ShiftInput>)=>void;compare:(p:Policy)=>void
@@ -11,10 +11,11 @@ export function Policies({config:c,change,compare}:{
   const [test,setTest]=useState<Policy>('storage');
   const needsShipping=test==='transfer'||test==='disruption';
   const blocked=needsShipping&&!c.outbound_enabled?'Aktifkan pengiriman.':
-    (test==='staging'||test==='schedule')&&c.picker_count<2?'Gunakan minimal dua picker.':
+    (test==='staging'||test==='adaptive'||test==='schedule')&&c.picker_count<2?'Gunakan minimal dua picker.':
     test==='release'&&c.waves.length<2?'Pilih minimal dua wave.':'';
   const notes={
-    storage:c.stock_policy==='alternate'?'Rak asal dengan backlog dibandingkan pencarian SKU yang sama di rak alternatif.':'Posisi awal dibandingkan relokasi isi rak per level menurut volume permintaan.',
+    storage:c.stock_policy==='replenish'?'Bandingkan pencarian rak alternatif sebelum dan setelah tambahan stok simulasi.':c.stock_policy==='alternate'?'Rak asal dengan backlog dibandingkan pencarian SKU yang sama di rak alternatif.':'Posisi awal dibandingkan relokasi isi rak per level menurut volume permintaan.',
+    adaptive:'Dua staging tetap dibandingkan pilihan tujuan berdasarkan jarak dan perkiraan beban sesudah picking.',
     staging:'Picker bernomor genap berangkat dan kembali di CC-13 pada skenario kedua.',
     schedule:'Mulai bersamaan dibandingkan selang '+(c.stagger_s||60)+' detik per picker.',
     release:'Rilis sesuai jadwal dibandingkan batas '+(c.active_wave_limit||1)+' wave aktif hingga troli terakhir diserahkan.',
@@ -32,7 +33,10 @@ export function Policies({config:c,change,compare}:{
     </div>
     <p>Nilai 0 menonaktifkan batas atau jeda. Sistem menunggu kapasitas tersedia setelah waktu rilis terjadwal.</p>
     <label className="check"><input type="checkbox" checked={!!c.second_staging}
-      onChange={e=>change({second_staging:e.target.checked})}/>Staging kedua di CC-13</label>
+      onChange={e=>change({second_staging:e.target.checked,adaptive_staging:false})}/>Staging kedua di CC-13</label>
+    {c.second_staging&&<><label className="check"><input type="checkbox" checked={!!c.adaptive_staging}
+      onChange={e=>change({adaptive_staging:e.target.checked})}/>Pilih staging secara adaptif</label>
+      {c.adaptive_staging&&<p>Setelah pengambilan terakhir, bandingkan waktu berjalan dan beban bongkar. Trip berikutnya dimulai di titik serah terima terakhir.</p>}</>}
     {c.outbound_enabled&&<>
       <div className="form-grid">
         <label>Transfer<select value={c.transfer_mode??'manual'} onChange={e=>change({transfer_mode:e.target.value as 'manual'|'agv'})}>

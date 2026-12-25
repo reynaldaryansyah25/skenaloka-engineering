@@ -7,10 +7,14 @@ export type Sample = typeof trialKeys[number];
 export type DemoTrial = Trial & {key: Sample};
 export type Series = [string, number][];
 export interface Insights {
+  sensitivity:import('../../types/shift').Sensitivity;
+  forecast:import('../../types/replay').Forecast;
+  supply:{key:import('../../services/demo/client').SupplyCase;order:import('../../types/shift').Order;added:number}[];
+  investigation:{result:Trial;on_time:number;allocations:NonNullable<import('../../types/shift').ShiftReport['allocations']>}[];
   gallery:Record<'consolidation'|'manual'|'incident'|'automated'|'suggestion'|'reference',Trial>;
   catalog: {
     source: string; waves: number; statuses: {ready:number; scenario:number; blocked:number};
-    quality:{orders:number;invalid:number;unmapped:Series}; missingRows:number; withoutPicks:number; months: Series; blocks: Series; products: Series; frequency:Series; calendar:{observed:number;missing:number};
+    quality:{rc:{rows:number;waves:number;review:string[];other:number};orders:number;invalid:number;unmapped:Series}; missingRows:number; withoutPicks:number; months: Series; blocks: Series; products: Series; frequency:Series; calendar:{observed:number;missing:number};
     sizes: Series; units:number; locations:number; references:number;
   };
   stock: { waves:number; delivered:number; ordered:number; backlog:number };

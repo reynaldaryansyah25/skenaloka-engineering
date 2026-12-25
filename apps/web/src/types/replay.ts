@@ -75,12 +75,14 @@ export interface Comparison {
 
 export interface Forecast {
   status: 'calendar_unverified' | 'insufficient_data' | 'ready'; observed_days: number; missing_days: number;
+  validation_days:number;validation_scores: {name:string;mae:number;wape:number|null}[];
+  history:{day:string;actual:number;estimates:Record<string,number>}[];
   test_days: number; scores: { name: string; mae: number; wape: number | null }[];
   blockers:string[];first_test_date:string|null;last_observation:string|null;typical_error_units:number|null;
   selected_model: string | null; next_date: string | null; predicted_units: number | null;
 }
-export interface AssistantAnswer { mode: 'local' | 'llm'; answer: string; run_ids: string[]; evidence: string[] }
-export interface EngineeringStatus { wave_number: string; active_zone: string; ordered_units: number; assistant_mode: 'local' | 'llm'; forecast_calendar_verified: boolean }
+export interface AssistantAnswer { comparisons?:(import('../features/insights/Investigation').EvidenceRow&{ordered:number})[]; mode: 'local' | 'llm'; answer: string; run_ids: string[]; evidence: string[] }
+export interface EngineeringStatus { wave_number: string; active_zone: string; ordered_units: number; assistant_provider?:string; assistant_mode: 'local' | 'llm'; forecast_calendar_verified: boolean }
 
 export const strategyNames: Record<RoutePolicy, string> = {
   nearest: 'Terdekat', two_opt: 'Terdekat + 2-opt',

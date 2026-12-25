@@ -2,16 +2,16 @@ export type RoutePolicy = 'source_order' | 'farthest_first' | 'nearest' | 'two_o
 export interface PilotLine {
   wave: string; reference: string; location: string; size: string; quantity: number; on_hand: number;
 }
-export type Policy='storage'|'release'|'staging'|'schedule'|'disruption'|'transfer';
+export type Policy='storage'|'release'|'staging'|'adaptive'|'schedule'|'disruption'|'transfer';
 export interface ShiftInput {
-  active_wave_limit?:number;second_staging?:boolean;stagger_s?:number;packing_stop_s?:number;
+  active_wave_limit?:number;second_staging?:boolean;adaptive_staging?:boolean;stagger_s?:number;packing_stop_s?:number;
   packing_resume_after_s?:number;transfer_mode?:'manual'|'agv';agv_s?:number;
   outbound_enabled?:boolean;transfer_s?:number;sort_s_per_unit?:number;qc_s_per_unit?:number;
   pack_s?:number;packers?:number;stage_s?:number;load_s?:number;
   waves: string[]; picker_count: number; strategy: RoutePolicy; dispatch: 'batch' | 'balanced';
-  stock_policy: 'strict' | 'provision' | 'backlog' | 'alternate'; cart_capacity_units: number;
+  stock_policy: 'strict' | 'provision' | 'backlog' | 'alternate' | 'replenish'; cart_capacity_units: number;
   release_interval_s: number; shift_duration_s: number; aisle_capacity: number; staging_capacity: number;
-  unload_s: number; lift_count: number; lift_time_s: number; break_after_s: number; break_duration_s: number;
+  unload_s: number; lift_count: number; lift_time_s: number; break_after_s: number; break_stagger_s?: number; break_duration_s: number;
   walking_speed_source_units_per_s: number; pick_time_s_per_unit: number;
   closed: string[]; outbound: string[]; priority: string[]; slotting: boolean; pilot: PilotLine[];
 }
@@ -27,7 +27,12 @@ export interface Catalog {
   sections: string[]; reachable: number; total: number;
   items: {number: string; units: number; status: Eligibility; shortage: number; date: string; blocks: string[]; reasons: string[]}[];
 }
+export interface TransferResult {
+  mode:'manual'|'agv';seconds:number;duration:number;queue:number;shipped:number;on_time:number;constraint:string|null;
+}
+export interface Sensitivity {manual:TransferResult;samples:TransferResult[]}
 export interface Order {
+  unfilled?:{wave:string;reference:string;size:string;units:number}[];
   id:string; required:number; planned:number; waves:Record<string,number>; verified:boolean;
   delivered:number; consolidated:number; shipped:number;
 }
@@ -48,6 +53,8 @@ export interface Operations {
   capacity:Record<string,{servers:number;busy_s:number;wait_s:number;unavailable_s:number;utilization:number}>;
 }
 export interface ShiftReport {
+  provenance?:{engine:string;catalog_sha256:string;input_sha256:string;output_sha256:string};
+  picking_proof?:{number:string; model:string; dataset_sha256:string; estimated_s:number; absolute_error_s:number};
   operations?:Operations|null; variant?:string; parent_id?:string|null;
   flow?:Flow|null;
   allocations?: {wave:string;original:string;location:string|null;units:number;reference:string;size:string;reason:string}[];
