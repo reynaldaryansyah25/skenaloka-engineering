@@ -5,6 +5,44 @@
     "version": "2.0.0"
   },
   "paths": {
+    "/api/v1/agent/order-study": {
+      "post": {
+        "summary": "Order Study",
+        "operationId": "order_study_api_v1_agent_order_study_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderStudy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog": {
       "get": {
         "summary": "Listing",
@@ -104,6 +142,45 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{order_id}": {
+      "get": {
+        "summary": "Inspect Order",
+        "operationId": "inspect_order_api_v1_orders__order_id__get",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderLinks"
+                }
               }
             }
           },
@@ -293,6 +370,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ShiftReplay"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shifts/{run_id}/orders/{order_id}": {
+      "get": {
+        "summary": "Diagnose Order",
+        "operationId": "diagnose_order_api_v1_shifts__run_id__orders__order_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diagnosis"
                 }
               }
             }
@@ -1248,6 +1373,36 @@
         ],
         "title": "BaselineScenario"
       },
+      "BinBalance": {
+        "properties": {
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "requested_in_wave": {
+            "type": "integer",
+            "title": "Requested In Wave"
+          },
+          "on_hand": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Hand"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location",
+          "requested_in_wave",
+          "on_hand"
+        ],
+        "title": "BinBalance"
+      },
       "Body_validate_csv_api_v1_pilot_validate_post": {
         "properties": {
           "content": {
@@ -1367,6 +1522,81 @@
           "alternative_id"
         ],
         "title": "CompareRequest"
+      },
+      "Diagnosis": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "order": {
+            "$ref": "#/components/schemas/OrderLinks"
+          },
+          "planned": {
+            "type": "integer",
+            "title": "Planned"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "shipped": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped"
+          },
+          "shipped_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped S"
+          },
+          "missing_waves": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Missing Waves"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "order",
+          "planned",
+          "delivered",
+          "shipped",
+          "shipped_s",
+          "missing_waves",
+          "gaps",
+          "findings"
+        ],
+        "title": "Diagnosis"
       },
       "Edit": {
         "properties": {
@@ -1662,6 +1892,54 @@
           "pick_finish_s"
         ],
         "title": "Fulfillment"
+      },
+      "Gap": {
+        "properties": {
+          "wave": {
+            "type": "string",
+            "title": "Wave"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "units": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Units"
+          },
+          "cause": {
+            "type": "string",
+            "enum": [
+              "stock",
+              "access",
+              "mixed",
+              "unknown"
+            ],
+            "title": "Cause"
+          },
+          "locations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Locations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wave",
+          "reference",
+          "size",
+          "units",
+          "cause",
+          "locations"
+        ],
+        "title": "Gap"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2151,6 +2429,263 @@
           "verified"
         ],
         "title": "Order"
+      },
+      "OrderItem": {
+        "properties": {
+          "wave": {
+            "type": "string",
+            "title": "Wave"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units"
+          },
+          "bins": {
+            "items": {
+              "$ref": "#/components/schemas/BinBalance"
+            },
+            "type": "array",
+            "title": "Bins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wave",
+          "reference",
+          "size",
+          "units",
+          "bins"
+        ],
+        "title": "OrderItem"
+      },
+      "OrderLinks": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "title": "Order Id"
+          },
+          "required": {
+            "type": "integer",
+            "title": "Required"
+          },
+          "waves": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Waves"
+          },
+          "blocked": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Blocked"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "required",
+          "waves",
+          "blocked",
+          "verified",
+          "items"
+        ],
+        "title": "OrderLinks"
+      },
+      "OrderStudy": {
+        "properties": {
+          "diagnosis": {
+            "$ref": "#/components/schemas/Diagnosis"
+          },
+          "plan": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Plan"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "type": "array",
+            "title": "Trials",
+            "default": []
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "default": []
+          },
+          "recommended_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Id"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "diagnosis",
+          "plan"
+        ],
+        "title": "OrderStudy"
+      },
+      "Outcome": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "waves": {
+            "type": "integer",
+            "title": "Waves"
+          },
+          "policy": {
+            "type": "string",
+            "title": "Policy"
+          },
+          "picker_count": {
+            "type": "integer",
+            "title": "Picker Count"
+          },
+          "transfer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer"
+          },
+          "ordered": {
+            "type": "integer",
+            "title": "Ordered"
+          },
+          "delivered": {
+            "type": "integer",
+            "title": "Delivered"
+          },
+          "shipped_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped S"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "shipped_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped Orders"
+          },
+          "on_time": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time"
+          },
+          "duration_s": {
+            "type": "number",
+            "title": "Duration S"
+          },
+          "queue_s": {
+            "type": "number",
+            "title": "Queue S"
+          },
+          "added": {
+            "type": "integer",
+            "title": "Added"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "group",
+          "waves",
+          "policy",
+          "picker_count",
+          "transfer",
+          "ordered",
+          "delivered",
+          "shipped_s",
+          "orders",
+          "shipped_orders",
+          "on_time",
+          "duration_s",
+          "queue_s",
+          "added",
+          "gaps"
+        ],
+        "title": "Outcome"
       },
       "PickCompleted": {
         "properties": {
@@ -3507,6 +4042,43 @@
           "quantity"
         ],
         "title": "StockRecord"
+      },
+      "StudyRequest": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "order_id": {
+            "type": "string",
+            "pattern": "^[0-9]{1,30}$",
+            "title": "Order Id"
+          },
+          "execute": {
+            "type": "boolean",
+            "title": "Execute",
+            "default": false
+          },
+          "allow_replenishment": {
+            "type": "boolean",
+            "title": "Allow Replenishment",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "order_id"
+        ],
+        "title": "StudyRequest"
       },
       "Trial": {
         "properties": {

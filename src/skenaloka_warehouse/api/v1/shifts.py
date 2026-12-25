@@ -4,8 +4,11 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException, Query
 
 from ...application.shifts import Shifts
+from ...agent.diagnosis import Diagnosis, diagnose
+from ...agent.order_study import OrderStudy, StudyRequest, run_study
 from ...contracts.shift import PilotLine, Policy, Recommendation, ShiftReplay, ShiftRequest, Trial
 from ...data.catalog import catalog
+from ...data.intelligence import OrderLinks, order_links
 from ...data.shift import parse_export, resolve
 from ...navigation.facility import Facility
 
@@ -19,6 +22,10 @@ def order_listing(data, wave):
 
 def shift_router(service: Shifts):
     router = APIRouter(prefix="/api/v1")
+
+    @router.post("/agent/order-study")
+    def order_study(request: StudyRequest) -> OrderStudy:
+        return run_study(service, request)
 
     @router.get("/catalog")
     def listing(q: str = Query("", max_length=40), status: Literal["all", "ready", "scenario", "blocked"] = "ready",
@@ -43,6 +50,13 @@ def shift_router(service: Shifts):
         return dict(wave, orders=order_listing(data, number), tasks=[dict(location=loc, reference=ref, size=size, quantity=qty,
                                       on_hand=data["stock"].get((loc, ref, size), 0))
                                  for loc, ref, size, qty in wave["tasks"]])
+
+    @router.get("/orders/{order_id}")
+    def inspect_order(order_id: str) -> OrderLinks:
+        try:
+            return order_links(order_id)
+        except KeyError as exc:
+            raise HTTPException(404, "Pesanan tidak ditemukan.") from exc
 
     @router.get("/inventory")
     def inventory(q: str = Query(min_length=2, max_length=40), limit: int = Query(18, ge=1, le=100)):
@@ -75,6 +89,10 @@ def shift_router(service: Shifts):
     @router.get("/shifts/{run_id}")
     def reopen(run_id: str) -> ShiftReplay:
         return service.get(run_id)
+
+    @router.get("/shifts/{run_id}/orders/{order_id}")
+    def diagnose_order(run_id: str, order_id: str) -> Diagnosis:
+        return diagnose(service.get(run_id), order_id)
 
     @router.post("/shifts", status_code=201)
     def create(request: ShiftRequest) -> ShiftReplay:
