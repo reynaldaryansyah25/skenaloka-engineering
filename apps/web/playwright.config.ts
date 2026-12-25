@@ -5,6 +5,9 @@ const external = process.env.SKENALOKA_E2E_BASE_URL;
 export default defineConfig({
   testDir: './tests/e2e',
   workers: 1,
+  // GitHub runners render the warehouse in software, including camera transitions.
+  timeout: process.env.CI ? 90_000 : 30_000,
+  expect: { timeout: process.env.CI ? 20_000 : 5_000 },
   use: {
     baseURL: external || 'http://127.0.0.1:4173',
     viewport: { width: 1440, height: 900 },
