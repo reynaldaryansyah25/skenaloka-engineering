@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 
 test('order 92053 keeps its animated crew and exact event across a reverse seek',async({page})=>{
+  test.slow(!!process.env.CI, 'Software WebGL renders the animated crew at each of twelve seek positions');
   const errors:string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))errors.push(r.url())});

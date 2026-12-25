@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('public demo renders 3D, inspects a rack, and replays both strategies', async ({ page }) => {
+  test.slow(!!process.env.CI, 'Software WebGL redraws the warehouse for each inventory and camera change');
   const errors: string[] = [];
   const apiRequests: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -49,6 +50,7 @@ test('public demo renders 3D, inspects a rack, and replays both strategies', asy
 });
 
 test('search and layers share the replay position across the facility and mobile controls', async ({ page }) => {
+  test.slow(!!process.env.CI, 'Software WebGL renders several camera moves and a mobile resize');
   await page.goto('/#gudang');
   await expect(page.getByRole('button', { name: 'Blok A–G' })).toBeVisible();
   const search = page.getByRole('textbox', { name: 'Search rack, SKU or picker' });
