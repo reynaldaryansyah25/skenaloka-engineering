@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 
 test('tour, station camera, inventory recovery and a partial order without API', async({page})=>{
+  test.slow(!!process.env.CI, 'Software WebGL loads three warehouse replays during the fulfillment tour');
   const errors:string[]=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/')) errors.push(r.url())});

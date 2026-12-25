@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 test('the operations view and zone tour share a single recorded order',async({page})=>{
+  test.slow(!!process.env.CI, 'Software WebGL resizes the warehouse at seven viewport sizes before the zone tour');
   const api:string[]=[];
   page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))api.push(r.url())});
   await page.goto('/#ringkasan');
