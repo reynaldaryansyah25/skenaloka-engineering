@@ -1,8 +1,12 @@
-import { useGLTF } from '@react-three/drei';
-import { memo, useLayoutEffect, useMemo } from 'react';
-import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import type { PickerState } from '../playback/replay';
-import { point, shelfBase, slots, type Point } from './facility';
+import {Contact} from './Contact';
+import {memo,useLayoutEffect,useMemo,useRef} from 'react';
+import {Color,InstancedMesh,Object3D} from 'three';
+import type {ReplayBundle} from '../../types/replay';
+import type {PickerState} from '../playback/replay';
+import {point,type Point} from './facility';
+import {basePose,ease,grip,push} from './workerMotion';
+import {liftTarget,pickAt,walkAt} from './pickerMotion';
+import {Operator} from './WorkerRig';
 
 export function Cuboid({ at, size, color }: { at: Point; size: Point; color: string }) {
   return <mesh position={at} scale={size}>
@@ -15,85 +19,114 @@ export function Cuboid({ at, size, color }: { at: Point; size: Point; color: str
 const silver = '#aab7c0';
 const sides = [-1, 1];
 
-export function Operator({picker, time, index, walking=false}: {picker:PickerState;time:number;index:number;walking?:boolean}) {
-  const model = useGLTF(import.meta.env.BASE_URL+'picker.glb');
-  const actor = useMemo(()=>clone(model.scene),[model.scene]);
-  const bones = useMemo(()=>Object.fromEntries(['legL','legR','shinL','shinR','head','chest','armL','armR']
-    .map(key=>[key,actor.getObjectByName(key)!])),[actor]);
-  const stride = walking||picker.movement ? Math.sin(time*6.9+index) : 0;
-  const action = picker.phase==='picking' || picker.phase==='unloading';
-  const reach = action ? .5-.5*Math.cos((time-(picker.since??0))*Math.PI) : 0;
-  const slot = picker.activeLocation && slots.get(picker.activeLocation);
-  const side = slot ? Math.sign((slot.y-picker.position.y)*Math.cos(picker.heading)) : 0;
-  useLayoutEffect(()=>{
-    bones.legL.rotation.x = stride*.36;
-    bones.legR.rotation.x = -stride*.36;
-    bones.shinL.rotation.x = Math.max(0,stride)*.31;
-    bones.shinR.rotation.x = Math.max(0,-stride)*.31;
-    bones.chest.rotation.set(reach*.22,side*reach*.76,stride*.025);
-    bones.head.rotation.set(reach*.19,side*reach*.41,0);
-    bones.armL.rotation.x = reach*(side<=0 ? -.95 : -.28);
-    bones.armR.rotation.x = reach*(side>=0 ? -.95 : -.28);
-  },[bones,reach,side,stride]);
-  return <primitive object={actor} position-y={.012*Math.abs(stride)} dispose={null}/>;
+// All frame components and the variable load share one draw call per trolley.
+// The 24 visible cartons are a representation. The authoritative quantity is cartUnits.
+type Piece=[number,number,number,number,number,number,string];
+const frame:Piece[]=[
+  [0,.993,.51,.64,.04,.04,'#303642'],
+  ...[.216,.63].map((y):Piece=>[0,y,.93,.65,.055,.9,'#6d7d88']),
+];
+for(const side of sides){
+  const x=.307*side;
+  for(const z of [.52,1.34])frame.push([x,.565,z,.029,z<1?.86:.67,.029,silver]);
+  for(const y of [.385,.79,.88])frame.push([x,y,.93,.026,.026,.85,silver]);
 }
-
-export const Trolley = memo(function Trolley({ units }: { units: number }) {
+const pieces=frame.concat(Array.from({length:24},(_,i):Piece=>[
+  (i%2-.5)*.29,.745+Math.floor((i%12)/6)*.18-(i>=12?.42:0),.66+Math.floor(i/2)%3*.27,
+  .275,.165,.255,i%2?'#c28a54':'#e5be8d'
+]));
+export const Trolley=memo(function Trolley({units}:{units:number}){
+  const parts=useRef<InstancedMesh>(null!);
+  const wheels=useRef<InstancedMesh>(null!);
+  useLayoutEffect(()=>{
+    const object=new Object3D(),color=new Color();
+    pieces.forEach(([x,y,z,w,h,d,tint],index)=>{
+      object.position.set(x,y,z);
+      object.scale.set(w,h,d);
+      object.updateMatrix();
+      parts.current.setMatrixAt(index,object.matrix);
+      parts.current.setColorAt(index,color.set(tint));
+    });
+    object.rotation.z=Math.PI/2;
+    object.scale.setScalar(1);
+    for(let i=0;i<4;i++){
+      object.position.set(i%2?.307:-.307,.1,i<2?.52:1.34);
+      object.updateMatrix();
+      wheels.current.setMatrixAt(i,object.matrix);
+    }
+    parts.current.instanceMatrix.needsUpdate=true;
+    parts.current.instanceColor!.needsUpdate=true;
+    wheels.current.instanceMatrix.needsUpdate=true;
+  },[]);
   return <>
-    {sides.map(side => <group key={side} position-x={0.307 * side}>
-      {[0.52, 1.34].map(z => <group key={z} position-z={z}>
-        <mesh position-y={0.1} rotation-z={Math.PI / 2}>
-          <cylinderGeometry args={[0.092, 0.092, 0.048, 14]} />
-          <meshStandardMaterial color="#1c2329" />
-        </mesh>
-        <Cuboid at={[0, 0.565, 0]} size={[0.029, z < 1 ? 0.86 : 0.67, 0.029]} color={silver} />
-      </group>)}
-      <Cuboid at={[0, 0.88, 0.93]} size={[0.026, 0.026, 0.85]} color={silver} />
-      {[.385,.79].map(y=><Cuboid key={y} at={[0,y,.93]} size={[.018,.018,.85]} color={silver}/>)}
-    </group>)}
-    <Cuboid at={[0, 0.993, 0.51]} size={[0.64, 0.04, 0.04]} color="#303642" />
-    {[0.216, 0.63].map(y => <Cuboid key={y} at={[0, y, 0.93]} size={[0.65, 0.055, 0.9]} color="#6d7d88" />)}
-    {Array.from({ length: Math.min(24, units) }, (_, i) =>
-      <Cuboid key={i} at={[(i % 2 - 0.5) * 0.29, 0.325 + Math.floor(i / 6) * 0.18 + (i >= 12 ? 0.055 : 0),
-        0.66 + Math.floor(i / 2) % 3 * 0.27]} size={[0.275, 0.165, 0.255]} color={i % 2 ? '#c28a54' : '#e5be8d'} />)}
+    <Contact z={.93} width={.59} length={.84}/>
+    <instancedMesh args={[undefined,undefined,pieces.length]} count={frame.length+Math.min(24,units)} ref={parts}>
+      <boxGeometry/><meshStandardMaterial/>
+    </instancedMesh>
+    <instancedMesh args={[undefined,undefined,4]} ref={wheels}>
+      <cylinderGeometry args={[.092,.092,.048,14]}/><meshStandardMaterial color="#1c2329"/>
+    </instancedMesh>
   </>;
 });
 
-
-function Grab({picker,time}:{picker:PickerState;time:number}){
-  const location=slots.get(picker.activeLocation!);
-  if(!location)return null;
-  const a=point(location),b=point(picker.position);
-  const elapsed=(time-(picker.since??time))/(picker.pickDuration||2);
-  const u=(elapsed*(picker.pickQuantity||1))%1;
-  const d=Math.min(1,u*1.4);
-  const x=(a[0]-b[0])*Math.cos(picker.heading)-(a[2]-b[2])*Math.sin(picker.heading);
-  const z=(a[0]-b[0])*Math.sin(picker.heading)+(a[2]-b[2])*Math.cos(picker.heading);
-  const h=Math.min(1.75,shelfBase[location.level]+.37);
+function InHand(){
   return <>
-    <group position={[x*(1-d),h*(1-d)+.83*d+.36*Math.sin(d*Math.PI),z*(1-d)+.88*d]}>
-      <Cuboid at={[0,0,0]} size={[.34,.2,.32]} color="#dfa565"/>
-      <Cuboid at={[0,.103,0]} size={[.075,.009,.32]} color="#ecd5a9"/>
-      <Cuboid at={[0,0,.165]} size={[.16,.08,.006]} color="#ffffff"/>
-      {[-5,-3,-2,0,1,3,5].map(i=><Cuboid key={i} at={[.012*i,0,.17]} size={[i%2?.005:.009,.06,.003]} color="#222a31"/>)}
-    </group>
-    <Cuboid at={[.28,1.07,.48]} size={[.105,.16,.13]} color="#172632"/>
-    {elapsed>.65&&<mesh position={[.13,1,.71]} rotation={[0,-.55,0]}>
-      <boxGeometry args={[.012,.012,.54]}/><meshBasicMaterial color="#6bff99"/></mesh>}
+    <Cuboid at={[0,0,0]} size={[.335,.183,.284]} color="#d2a173"/>
+    <Cuboid at={[0,.093,0]} size={[.065,.006,.284]} color="#fde1b3"/>
+    <Cuboid at={[0,0,-.144]} size={[.18,.081,.004]} color="#fffdf6"/>
+    {[-4,-2,-1,1,3,4].map(i=><Cuboid key={i} at={[.014*i,0,-.147]}
+      size={[i%2?.006:.012,.051,.002]} color="#242c39"/>)}
   </>;
 }
 
-export function Picker({ picker, index, time, offset }: {
-  picker: PickerState; index: number; time: number; offset: number;
-}) {
-  return <group position={point(picker.position)} rotation-y={picker.heading}>
-    <group position-x={offset}>
-      <mesh position={[0, 0.038, 0.45]} rotation-x={-Math.PI / 2} scale={[0.45, 1.08, 1]}>
-        <circleGeometry args={[1, 32]} /><meshBasicMaterial color="#17212d" transparent opacity={0.36} />
-      </mesh>
-      <Operator picker={picker} time={time} index={index}/>
-      <Trolley units={picker.cartUnits} />
-      {picker.phase==='picking'&&<Grab picker={picker} time={time}/>} 
+export function Picker({picker,index,time,offset,bundle}:{
+  picker:PickerState;index:number;time:number;offset:number;bundle:ReplayBundle;
+}){
+  const {heading,walk,distance,inset}=walkAt(bundle,picker,time);
+  const pick=pickAt(picker,time,offset);
+  const progress=(time-(picker.since??time))/(picker.actionDuration||1);
+  const unloading=picker.phase==='unloading';
+  const parked=picker.phase==='done'||picker.phase==='break';
+  const outbound=!!bundle.summary.report?.flow?.stages.length;
+  const finished=parked&&outbound&&picker.since!==undefined;
+  const handover=finished?1:unloading?ease(.06,.49,progress):0;
+  const release=finished?1:unloading?ease(.43,.63,progress):0;
+  const clear=finished?1:unloading?ease(.52,.85,progress):0;
+  const step=handover*1.07+clear*.95;
+  const pose=pick?.pose??basePose(time,index,distance+step,
+    unloading?Math.max(Math.sin(handover*Math.PI),Math.sin(clear*Math.PI)):walk);
+  if(unloading||finished){
+    grip(pose,[0,.995,.51+.14*handover],.225,1-release,-1.04);
+    pose.lean+=.23*handover*(1-release);
+    pose.gaze=.44*release;
+    pose.nod=.36;
+  }else if(!pick&&!parked&&picker.phase!=='waiting')push(pose);
+  const lift=useMemo(()=>picker.phase==='lift'?liftTarget(bundle,picker.id,picker.since??0):0,
+    [bundle,picker.id,picker.phase,picker.since]);
+  const platform=pick?.platform??lift*ease(0,1,progress);
+  const advance=pick?.forward??0;
+  return <group position={point(picker.position)} rotation-y={heading}>
+    <group position={[offset,0,-inset]}>
+      <group position={[-.95*clear,0,-1.07*handover]} rotation-y={pick?.yaw??0}>
+        <group position={[0,platform,advance]}>
+          <Contact/>
+          <Operator pose={pose}/>
+          {pick?.holding&&<group position={pick.item}><InHand/></group>}
+        </group>
+      </group>
+      {platform>0&&<group>
+        <Cuboid at={[0,.12,0]} size={[.78,.2,.86]} color="#efa524"/>
+        {sides.map(sign=><Cuboid key={sign} at={[sign*.34,platform/2,-.31]} size={[.068,platform,.064]} color="#34414a"/>)}
+        <Cuboid at={[0,platform-.037,.44]} size={[.82,.07,1.94]} color="#ffb534"/>
+      </group>}
+      {!(parked&&outbound)&&<group position={[0,platform,-.93*handover]}>
+        <Trolley units={picker.cartUnits+(pick?.loaded??0)}/>
+        <Cuboid at={[.295,1.067,.512]} size={[.119,.142,.092]} color="#182333"/>
+        <mesh position={[.295,1.087,.462]}>
+          <boxGeometry args={[.093,.067,.01]}/>
+          <meshBasicMaterial color={pick?.scanned?'#40ff96':'#52c6e6'}/>
+        </mesh>
+      </group>}
     </group>
   </group>;
 }

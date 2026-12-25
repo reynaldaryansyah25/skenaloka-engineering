@@ -159,7 +159,7 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
   return <>
     <FacilityModel initial={bundle.summary.initial_stock} balances={state.remainingStock} onSelect={onSelect} cutX={cut?.x} upper={cut?.upper}
       showReserve={view.mode === 'orbit' || (view.mode === 'rack' && selected.x === 403)} />
-    {outbound&&report?.flow&&!preview&&<Dispatch flow={report.flow} time={time}
+    {outbound&&report?.flow&&!preview&&<Dispatch pickers={state.pickers} flow={report.flow} time={time}
       packers={'waves' in bundle.summary.scenario?bundle.summary.scenario.packers??1:1}/>}
     {cell&&stationFocus&&labels&&<Pin at={[cell.x,2.5,cell.z]} text={stageLabels[stationFocus.stage]+' · '+stationFocus.units+' unit'} active kind="mini"/>}
     <CameraRig station={cell} view={view} picker={picker?.position} selected={selected} expanded={expanded} preview={preview} />
@@ -207,7 +207,7 @@ function Twin({ bundle, state, time, view, selected, pickerId, layer, expanded, 
       if (report && item.phase==='done' && item.id!==pickerId) return null;
       const foot: Point = [x + Math.cos(item.heading)*offset, .077, z-Math.sin(item.heading)*offset];
       return <group key={item.id}>
-        <Picker picker={item} index={i} time={time} offset={offset} />
+        <Picker bundle={bundle} picker={item} index={i} time={time} offset={offset} />
         {item.phase==='picking' && labels && focus && item.id===pickerId &&
           <Pin at={[x,2.6,z]} text={(report?.flow?.picks.some(p=>p.picker===item.id&&time>=p.scan&&time<p.end)?'Pindai · ':'Ambil · ')+item.activeLocation}
             active kind="mini"/>}

@@ -3,7 +3,7 @@ import type { LayoutNode, ReplayBundle, ReplayEvent, Stock } from '../../types/r
 type Movement = Extract<ReplayEvent, { event_type: 'MOVE_STARTED' | 'MOVE_COMPLETED' }>;
 export interface PickerState {
   id: string; position: LayoutNode; phase: 'staging' | 'moving' | 'picking' | 'returning' | 'done' | 'waiting' | 'unloading' | 'break' | 'lift';
-  wave?: string; since?: number; pickDuration?: number; pickQuantity?:number;
+  wave?: string; since?: number; pickDuration?: number; pickQuantity?:number; actionDuration?:number;
   cartUnits: number; activeLocation: string | null; movement?: Movement;
   heading: number;
 }
@@ -11,9 +11,18 @@ export interface PickerState {
 export const stockKey = (stock: Pick<Stock, 'location_id' | 'reference' | 'size'>) =>
   JSON.stringify([stock.location_id, stock.reference, stock.size]);
 
-function interpolatePath(path: LayoutNode[], progress: number) {
-  const lengths = path.slice(1).map((point, i) => Math.hypot(point.x - path[i].x, point.y - path[i].y));
-  let distance = Math.min(1, Math.max(0, progress)) * lengths.reduce((sum, length) => sum + length, 0);
+// Replay paths do not change while the picker moves. Keep the distances out of the frame loop.
+const paths=new WeakMap<Movement,{path:LayoutNode[];lengths:number[];total:number}>();
+function interpolatePath(event:Movement,nodes:Record<string,LayoutNode>,progress:number) {
+  let segment=paths.get(event);
+  if(!segment){
+    const path=event.payload.path_node_ids.map(id=>nodes[id]);
+    const lengths=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.y-path[i].y));
+    segment={path,lengths,total:lengths.reduce((sum,n)=>sum+n,0)};
+    paths.set(event,segment);
+  }
+  const {path,lengths,total}=segment;
+  let distance=Math.min(1,Math.max(0,progress))*total;
   for (let i = 0; i < lengths.length; i++) {
     if (distance <= lengths[i] && lengths[i] > 0) {
       const ratio = distance / lengths[i];
@@ -38,7 +47,7 @@ export interface ReplayState {
 // backwards rebuilds the fold from the immutable engine snapshot.
 const cursors = new WeakMap<ReplayBundle, {
   nodes: Record<string,LayoutNode>; stock: Map<string,Stock>; pickers: Map<string,PickerState>;
-  pickedUnits: number; deliveredUnits: number; index: number;
+  pickedUnits: number; deliveredUnits: number; index: number; balances?:Stock[];
 }>();
 
 export function replayAt(bundle: ReplayBundle, seconds: number): ReplayState {
@@ -67,7 +76,7 @@ export function replayAt(bundle: ReplayBundle, seconds: number): ReplayState {
         case 'BREAK_STARTED':
         case 'LIFT_STARTED':
         case 'UNLOADING':
-          pickers.set(id, { ...current, since: event.sim_time_s, activeLocation: null,
+          pickers.set(id, { ...current, since: event.sim_time_s, actionDuration:event.payload.duration_s, activeLocation: null,
             phase: event.event_type === 'WAIT_STARTED' ? 'waiting' : event.event_type === 'BREAK_STARTED' ? 'break' :
               event.event_type === 'LIFT_STARTED' ? 'lift' : 'unloading' });
           break;
@@ -82,7 +91,7 @@ export function replayAt(bundle: ReplayBundle, seconds: number): ReplayState {
           pickers.set(id, { ...current, phase: event.payload.phase === 'return_to_staging' ? 'returning' : 'moving', activeLocation: null, movement: event });
           break;
         case 'MOVE_COMPLETED':
-          pickers.set(id, { ...current, ...interpolatePath(event.payload.path_node_ids.map(key => nodes[key]), 1), movement: undefined });
+          pickers.set(id, { ...current, ...interpolatePath(event,nodes,1), movement: undefined });
           break;
         case 'PICK_STARTED':
           pickers.set(id, { ...current, phase: 'picking', pickDuration:event.payload.duration_s, pickQuantity:event.payload.quantity, activeLocation: event.payload.location_id, since: event.sim_time_s });
@@ -91,6 +100,7 @@ export function replayAt(bundle: ReplayBundle, seconds: number): ReplayState {
           const { location_id, reference, size, stock_remaining_units, quantity, cart_load_units } = event.payload;
           const level = { location_id, reference, size, quantity: stock_remaining_units };
           stock.set(stockKey(level), level);
+          cursor.balances=undefined;
           cursor.pickedUnits += quantity;
           pickers.set(id, { ...current, cartUnits: cart_load_units });
           break;
@@ -106,11 +116,10 @@ export function replayAt(bundle: ReplayBundle, seconds: number): ReplayState {
   const displayed = [...pickers.values()].map(picker => {
     const move = picker.movement;
     if (move) {
-      const path = move.payload.path_node_ids.map(id => nodes[id]);
-      return {...picker,...interpolatePath(path, (seconds - move.sim_time_s) / (move.payload.duration_s || 1))};
+      return {...picker,...interpolatePath(move,nodes, (seconds - move.sim_time_s) / (move.payload.duration_s || 1))};
     }
     return picker;
   });
-  return { pickers: displayed, remainingStock: [...stock.values()], pickedUnits:cursor.pickedUnits,
+  return { pickers: displayed, remainingStock: cursor.balances??=[...stock.values()], pickedUnits:cursor.pickedUnits,
     deliveredUnits:cursor.deliveredUnits, currentEvent:bundle.events[cursor.index-1] ?? null };
 }
