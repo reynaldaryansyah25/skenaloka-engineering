@@ -46,6 +46,17 @@ def catalog_metrics() -> dict:
     }
 
 
+def _demo_forecast(value):
+    """Keep static charts byte-stable across numerical libraries on Windows and Linux."""
+    if isinstance(value, float):
+        return round(value, 6)
+    if isinstance(value, dict):
+        return {key: _demo_forecast(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_demo_forecast(item) for item in value]
+    return value
+
+
 def publish_dashboard(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     sample = ShiftRequest(waves=["33871", "33168", "33169"], release_interval_s=0,
@@ -113,7 +124,8 @@ def publish_dashboard(directory: Path) -> None:
                       "allocations":[a.model_dump() for a in run.summary.report.allocations]}
                      for run in candidates]
     result = {"sensitivity": sensitivity(case).model_dump(), "supply": supply,
-              "forecast":report.model_dump(mode="json"), "investigation":investigation, "gallery": gallery, "catalog": catalog_metrics(), "trials": trials,
+              "forecast": _demo_forecast(report.model_dump(mode="json")),
+              "investigation":investigation, "gallery": gallery, "catalog": catalog_metrics(), "trials": trials,
               "stock": {"waves": len(ready), "ordered": stock.kpis.ordered_units,
                         "delivered": stock.kpis.delivered_units, "backlog": stock.kpis.backlog_units}}
     (directory / "dashboard.json").write_text(
