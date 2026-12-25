@@ -1,0 +1,55 @@
+import {expect,test} from '@playwright/test';
+
+test('replicate supply recovery and inspect model evidence without API',async({page})=>{
+  const requests:string[]=[];
+  page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push(r.url())});
+  await page.goto('/#eksperimen');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.getByLabel('Scenario type').selectOption('transfer');
+  await expect(page.locator('.sensitivity')).toContainText('801,8');
+  await page.locator('.sensitivity').getByRole('button',{name:'Total antre'}).click();
+  await expect(page.locator('.sensitivity')).toContainText('467,3');
+  await page.getByLabel('Scenario type').selectOption('evidence');
+  await expect(page.locator('.proof .chosen')).toContainText('36 unit dikirim');
+  await page.getByLabel('Scenario type').selectOption('stock');
+  await page.locator('.supply-choice').nth(1).click();
+  await page.getByRole('slider').press('End');
+  await page.locator('.journey .order-inspector summary').click();
+  await expect(page.locator('.order-inspector')).toContainText('81/84');
+  await expect(page.locator('.order-inspector')).toContainText('kurang 3 unit');
+  await page.getByRole('link',{name:'Guided Tour',exact:true}).click();
+  await page.locator('.show-grid a').filter({hasText:'Apakah #92489 perlu tambahan stok?'}).click();
+  await page.getByRole('slider').press('End');
+  await expect(page.getByTestId('order-status')).toContainText('84 unit');
+  await expect(page.getByTestId('order-status')).toContainText('Dikirim');
+  await page.getByRole('link',{name:'Data Catalog'}).click();
+  await button('Model Evaluation').click();
+  const model=page.locator('.ai-eval');
+  await expect(model).toContainText('Ridge dipilih');
+  await model.locator('summary').click();
+  await expect(model.locator('tbody tr')).toHaveCount(5);
+  await expect(model).toContainText('LightGBM');
+  await button('Ridge').click();
+  await page.locator('.model-report summary').click();
+  await expect(page.locator('.model-report details tbody tr')).toHaveCount(36);
+  await page.setViewportSize({width:375,height:812});
+  expect(await page.locator('.page-scroll').evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThan(3);
+  expect(requests).toEqual([]);
+});
+
+test('live transfer sensitivity and complete order in Engineering',async({page})=>{
+  test.skip(process.env.SKENALOKA_TEST_ENGINEERING!=='1','Disposable database required');
+  const btn=(name:string)=>page.getByRole('button',{name,exact:true});
+  await page.goto('/#gudang');
+  await btn('Tools').click();
+  await btn('Shift Simulation').click();
+  await btn('Uji gangguan & dua staging').click();
+  await btn('Uji sensitivitas AGV').click();
+  await expect(page.locator('.shift-lab .sensitivity .measure')).toHaveCount(6,{timeout:15000});
+  await btn('Pengisian stok · #92489').click();
+  await expect(page.locator('.shift-lab .sensitivity')).toHaveCount(0);
+  await btn('Jalankan shift').click();
+  await btn('Lacak pesanan').click();
+  await page.getByRole('slider').press('End');
+  await expect(page.locator('.order-inspector')).toContainText('84/84');
+});

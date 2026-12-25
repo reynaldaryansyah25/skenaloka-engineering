@@ -1,0 +1,30 @@
+import {expect,test} from '@playwright/test';
+
+test('GPU economy mode reduces the render buffer without changing the selected event',async({page})=>{
+  const errors:string[]=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto('/#ringkasan/order');
+  const button=(name:string)=>page.getByRole('button',{name,exact:true});
+  const canvas=page.locator('canvas').first();
+  const width=()=>canvas.evaluate((c:HTMLCanvasElement)=>c.width/c.clientWidth);
+  await page.locator('.pick-tag button').click();
+  await expect(page.getByTestId('order-status')).toContainText('O-18-22');
+  const time=await page.getByRole('slider').inputValue();
+  await expect.poll(width).toBeCloseTo(1,2);
+  await button('Settings').click();
+  await page.getByLabel('GPU Power Saving').check();
+  await expect.poll(width).toBeCloseTo(.8,2);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('slider')).toHaveValue(time);
+  await page.reload();
+  await expect(page.getByTestId('order-status')).toContainText('O-18-22');
+  await expect.poll(width).toBeCloseTo(.8,2);
+  await button('Settings').click();
+  await page.getByLabel('GPU Power Saving').uncheck();
+  await expect.poll(width).toBeCloseTo(1,2);
+  await page.keyboard.press('Escape');
+  await page.getByRole('slider').press('End');
+  await expect(page.getByTestId('order-status')).toContainText('Dikirim');
+  expect(errors).toEqual([]);
+});
